@@ -7,12 +7,20 @@
 // .claude/checks.json's "beforeStop" (any language; see checks.mjs), and
 // otherwise from the package.json scripts in CHECKS.
 //
+// While a background subagent or workflow of this session is still running,
+// it only warns: the tree holds that agent's work in progress (often a test
+// it is deliberately failing), and checking it would send back a session
+// that changed nothing. The checks run at the first stop with nothing in
+// flight. Claude Code lists that work in the Stop input's background_tasks;
+// an older version that doesn't checks every time, as before.
+//
 // It sends Claude back once per stop. If the checks still fail on the next
 // attempt (stop_hook_active is true), it lets Claude stop, so a check that
 // cannot be fixed in this session never traps it in a loop.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,6 +31,10 @@ import { failed, loadChecks, shown } from "./checks.mjs";
 // Scripts the project doesn't have are skipped.
 export const CHECKS = ["typecheck", "lint", "test:changed"];
 const MAX_OUTPUT = 4000;
+
+// Background work that edits the working tree. A background shell (a dev
+// server, a watcher) doesn't hold the checks back.
+const AGENT_TASKS = new Set(["subagent", "workflow"]);
 
 function defaultExec(command, args, cwd, { shell = false } = {}) {
   const result = spawnSync(command, args, {
@@ -58,6 +70,46 @@ export function beforeStop(
   const status = exec("git", ["status", "--porcelain"], projectDir);
   if (status.status !== 0 || status.output.trim() === "") return null;
 
+  const running = agentsRunning(input);
+  if (running.length > 0) {
+    return {
+      systemMessage:
+        `Stop checks not run: ${running.length} background ${running.length === 1 ? "agent is" : "agents are"} still working (${running.join("; ")}). ` +
+        "They run at the first stop after the last one finishes.",
+    };
+  }
+
+  // A checkout that is always dirty (line endings, untracked notes) would be
+  // checked on every turn. Skip when the tree is exactly as it was at the
+  // last run: after a pass, quietly; after a send-back, with a one-line
+  // reminder, since the same failure on the same tree needs no second one.
+  const state = treeState(projectDir, status.output, exec);
+  const stateFile = path.join(projectDir, ".git", "playbook-stop-state");
+  const last = state ? readState(stateFile) : null;
+  if (last?.tree === state) {
+    if (!last.failing) return null;
+    return {
+      systemMessage: `Stop checks not run: the tree is unchanged since \`${last.failing}\` failed and Claude was sent back for it.`,
+    };
+  }
+  const result = runChecks(projectDir, exec, checks);
+  if (state && result === null) saveState(stateFile, state);
+  if (state && result?.command) saveState(stateFile, state, result.command);
+  if (result) delete result.command;
+  return result;
+}
+
+/** The background agents of this session still in flight, described. */
+function agentsRunning(input) {
+  const tasks = Array.isArray(input?.background_tasks)
+    ? input.background_tasks
+    : [];
+  return tasks
+    .filter((t) => AGENT_TASKS.has(t?.type))
+    .map((t) => String(t.description ?? t.agent_type ?? t.type).slice(0, 80));
+}
+
+function runChecks(projectDir, exec, checks) {
   let configured;
   try {
     configured = loadChecks(projectDir);
@@ -87,13 +139,64 @@ export function beforeStop(
   return null;
 }
 
+/**
+ * A fingerprint of the working tree: what git reports as changed, the diff
+ * itself, and each untracked file's size and modification time. Null when
+ * git can't say, so nothing is skipped.
+ */
+function treeState(projectDir, porcelain, exec) {
+  const unstaged = exec("git", ["diff", "--no-ext-diff"], projectDir);
+  const staged = exec("git", ["diff", "--cached", "--no-ext-diff"], projectDir);
+  const untracked = exec(
+    "git",
+    ["ls-files", "--others", "--exclude-standard"],
+    projectDir,
+  );
+  if ([unstaged, staged, untracked].some((r) => r.status !== 0)) return null;
+  const hash = createHash("sha256")
+    .update(porcelain)
+    .update(unstaged.output)
+    .update(staged.output);
+  for (const file of untracked.output.split("\n").filter(Boolean)) {
+    try {
+      const { size, mtimeMs } = statSync(path.join(projectDir, file));
+      hash.update(`${file}\0${size}\0${mtimeMs}\n`);
+    } catch {
+      hash.update(`${file}\0gone\n`);
+    }
+  }
+  return hash.digest("hex");
+}
+
+/** The last run's tree and, if it sent Claude back, the failing command. */
+function readState(file) {
+  try {
+    const [tree, failing = null] = readFileSync(file, "utf8")
+      .trim()
+      .split("\n");
+    return { tree, failing };
+  } catch {
+    return null;
+  }
+}
+
+function saveState(file, tree, failing) {
+  try {
+    writeFileSync(file, failing ? `${tree}\n${failing}\n` : `${tree}\n`);
+  } catch {
+    // A worktree's .git is a file, not a folder: nothing is skipped there.
+  }
+}
+
 function blocked(command, output) {
   return {
     decision: "block",
+    command,
     reason:
-      `\`${command}\` fails after your changes. Fix it before finishing. ` +
-      `If it can't be fixed in this session, stop and tell the user exactly what fails and why, ` +
-      `rather than reporting the work as done.\n\n${output.slice(-MAX_OUTPUT)}`,
+      `\`${command}\` fails. If your own changes caused it, fix it before finishing. ` +
+      `If it is another agent's work in progress, or can't be fixed in this session, leave it ` +
+      `and tell the user exactly what fails and why, rather than reporting the work as done.` +
+      `\n\n${output.slice(-MAX_OUTPUT)}`,
   };
 }
 
