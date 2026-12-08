@@ -5,7 +5,9 @@
 
 # Don't run packages' install scripts. A package that genuinely needs its
 # script (a native build, say) gets it run explicitly, `npm rebuild <name>`,
-# with the reason in an ADR.
+# with the reason in an ADR. It also stops the project's own `prepare`
+# script, so set up git hooks with a script run once per clone
+# (`npm run hooks:install`), not with `prepare`.
 ignore-scripts=true
 
 # Don't install a version published less than 7 days ago, so bad releases are

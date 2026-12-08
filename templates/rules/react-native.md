@@ -27,6 +27,13 @@ How the playbook's testing rules apply to a phone app, which has no server and n
 - Run in random order (`--randomize`) and in parallel. When a run fails and a re-run passes, that's an order or time dependence: reproduce it with the failed run's seed, `npx jest --randomize --seed=<seed>`, and fix it. Don't re-run until green.
 - This is tier 1 of [rule 16](../../rules/16-acceptance-tests-are-isolated-and-real.md). Tier 2 is Maestro on an emulator for the main journeys before release. Tier 3 is `docs/device-checks.md`: dated run-throughs of what only a phone shows (pickers, printing, notifications firing, rotation, TalkBack and VoiceOver), saying plainly what hasn't been run. Record the tiers in an ADR.
 
+## A real phone from the first slice
+
+- The first slice ends with a build that opens on a real phone, and each slice after it is opened on one before it merges. A project with thousands of tests, several ADRs and review rounds crashed at launch the first time it ran on a phone, because every device row said "not run" and nothing counted them.
+- "Not run" rows in `docs/device-checks.md` are a debt with a limit. CI fails when there are more than the project allows: `test "$(grep -ci 'not run' docs/device-checks.md)" -le <limit>`, with the limit in the ADR for the tiers. Lower it as rows are run; zero before a release.
+- If the agent can't build the app (a cloud session has no Xcode or Android SDK), the plan says who builds it and when, from the first slice, rather than leaving it to the end.
+- Limit a native Android build's memory from the start. In one project it ran out of memory on a 16 GB laptop, on GitHub's standard runner and on EAS, each found separately, days apart. Build one architecture with one Gradle worker: `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --max-workers=1`, or `reactNativeArchitectures=arm64-v8a` and `org.gradle.workers.max=1` in `gradle.properties` through a config plugin. Widen it only on a bigger machine.
+
 ## The accessibility gate walks the rendered tree
 
 There is no axe for React Native, and `eslint-plugin-react-native-a11y` doesn't support ESLint 9. Instead, two tests in CI:
@@ -46,4 +53,5 @@ The gate checks what the screen reader is given, not how it sounds; that's a dev
 
 - Add native packages at the version the Expo SDK expects: `npx expo install <package>`, which needs `api.expo.dev`. Without network access to it, read the version from `node_modules/expo/bundledNativeModules.json` and run `npm install <package>@<version>`.
 - Before using an Expo or React Native API, read the documentation for the SDK version in `package.json`, not memory.
+- The Expo SDK fixes `react`, `react-dom` and `react-native` at exact versions; they move with the SDK (`npx expo install --fix`), never on their own. Uncomment the Expo block in [`dependabot.yml`](../dependabot.yml) so Dependabot stops proposing them.
 - Never `--legacy-peer-deps`. Before pushing a dependency change: `rm -rf node_modules && npm ci`, then the checks.

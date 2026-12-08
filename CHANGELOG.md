@@ -1,6 +1,25 @@
 # Changelog
 
-Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards.
+Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards, and skip any step marked **Undone**: a later entry reversed it. An entry that reverses an earlier step marks that step where it is.
+
+## 2026-12-08 · v1.3.0: feedback from a phone app build
+
+A phone app built over about five weeks, mostly in cloud sessions, with thousands of tests and several review rounds, found these:
+
+- **A real phone from the first slice** ([React Native rule](templates/rules/react-native.md#a-real-phone-from-the-first-slice)). The app crashed at launch the first time it ran on a phone, after every device check had said "not run". The first slice now ends with a build that opens on a phone, and CI fails when "not run" rows pass a limit the project sets.
+- **Android build memory.** The native build ran out of memory on a laptop, on GitHub's runner and on EAS, each found separately. The React Native rule now starts with one architecture and one Gradle worker.
+- **One task per session gets a reminder** ([rule 17](rules/17-one-task-per-session.md)). With nothing to check it, a session ran six tasks to about 282,000 tokens. The new `session-size.mjs` hook reminds Claude once, when a person's message arrives after 150,000 tokens added, that a new task belongs in a fresh session. It runs only on a message, so a long single task is never interrupted. Tested.
+- **A handoff is replaced, not added to,** and stays under 150 lines. One grew to 460 lines, about 34,000 tokens, read before any work. The session-start hook says when it's longer. Tested.
+- **`pre-push` and `.npmrc` cancelled each other.** `ignore-scripts=true` also stops the project's own `prepare`, so a fresh clone never pointed git at `.claude/hooks`. The hooks README and setup skill now use a `hooks:install` script, and the session-start hook says when git won't run `pre-push`. Tested.
+- **The rule check hid code after a comment opener in a regular expression** (`/^\/*$/` hid the rest of the file) or in JSX text with no end. It now reads regular expressions, and leaves a `/*` with no end as code. A `/*` in JSX text that a later real comment closes still hides the code between, so a check that must see every file takes its comments from a parser. Tested, with each fix seen failing first.
+- **Pattern checks are a second layer** ([rule 1](rules/01-enforce-security-boundaries-with-checks.md)). Two review rounds found eight and then five ways past one, and only the owner stopped a third. The layer that holds is an allowlist of imports and a build without the capability; the [review brief](templates/REVIEW.md) now reports ways past a second layer as known gaps, in one round.
+- **What a cloud session can't do** ([agent-environment.md](docs/agent-environment.md#what-a-cloud-session-cant-do)): merge its own pull request, download a run's artifacts, run a Codex review, or build a native app. [docs/new-project.md](docs/new-project.md) asks who does each from the start.
+- **A `CLAUDE.md` line that cites an ADR is checked against it.** One said an ADR rejected a choice the ADR never mentions. The review brief's rules item now asks for it.
+- **Dependabot and Expo.** [`dependabot.yml`](templates/dependabot.yml) has a commented block that leaves `react`, `react-dom` and `react-native` to the Expo SDK.
+- **Catching up skips what was undone.** The changelog marks a step a later entry reversed as **Undone**; the context-budget steps are the first.
+- **Kept:** the Label in Name assertion found a real fault on its first run, and the review brief's "to verify" list and few should-fixes gave a short, checkable review.
+
+**Existing projects:** copy the updated `check-plugins.mjs` and the new `session-size.mjs` into `.claude/hooks/`, and add the `UserPromptSubmit` entry from `settings.hooks.json`. If `.npmrc` has `ignore-scripts=true` and `package.json` wires hooks with `prepare`, add a `hooks:install` script and run it. Replace `docs/handoff.md` with a short one if it is past 150 lines. Copy `templates/rule-check/check-rules.js` over `scripts/check-rules.js`. Copy the two new review brief lines into `docs/review-brief.md`. A phone app adds the "not run" limit to CI and the build memory settings.
 
 ## 2026-12-08 · less structure the model no longer needs
 
@@ -275,7 +294,7 @@ The third trial was the first controlled one: the same brief built under the pla
 
 **Existing projects:**
 
-1. Copy the new `context-budget.mjs` into `.claude/hooks/`, and add its PostToolUse entry from `settings.hooks.json`.
+1. **Undone** by 2026-11-15, one task per session: skip. Copy the new `context-budget.mjs` into `.claude/hooks/`, and add its PostToolUse entry from `settings.hooks.json`.
 2. Update `docs/review-brief.md` from `templates/REVIEW.md` (the fifth question, fixtures, user documentation), and the review workflow's prompt to match.
 3. Add the two criteria every design now has: the brief's examples read as given, and a README a new user can start from.
 4. If mutation testing runs on every changed file, aim it at the core: for the Python pack, set the repository variable `MUTATION_CORE`.
@@ -319,7 +338,7 @@ The third trial was the first controlled one: the same brief built under the pla
 
 - `context-budget.mjs` counted the total, so in a cloud session, where the harness's own instructions take about 80,000 tokens before any work, it warned almost at once (found by the second trial). It now counts what the session added since its first reply, or since its last compaction, and reports the total alongside. [Rule 17](rules/17-one-task-per-session.md) says why that is a compromise.
 
-**Existing projects:** copy the new `context-budget.mjs` over the old one.
+**Existing projects:** **Undone** by 2026-11-15, one task per session: skip. Copy the new `context-budget.mjs` over the old one.
 
 ## 2026-11-08 · after `5ec4a5a`: the core, defined
 
@@ -335,7 +354,7 @@ The third trial was the first controlled one: the same brief built under the pla
 - **Unattended runs** ([docs/agent-environment.md](docs/agent-environment.md#unattended-runs)): one watched iteration first, only work marked for it, a container or cloud session, a draft pull request as the output, limits on time and spend.
 - **Plans** carry a status; agents build only from an active one.
 
-**Existing projects:** copy `context-budget.mjs` into `.claude/hooks/` and add its `UserPromptSubmit` entry from `settings.hooks.json`; copy `templates/CODEOWNERS` to `.github/CODEOWNERS` with real reviewers, and add the "Agent configuration changes" step to the CI security job; in the review workflow, add the agent configuration item first and the door line to the summary; add the door line to `CLAUDE.md`'s workflow; add `**Status:**` to existing plans, marking merged ones done.
+**Existing projects:** (**Undone** by 2026-11-15, one task per session: skip copying `context-budget.mjs` and its `UserPromptSubmit` entry.) copy `templates/CODEOWNERS` to `.github/CODEOWNERS` with real reviewers, and add the "Agent configuration changes" step to the CI security job; in the review workflow, add the agent configuration item first and the door line to the summary; add the door line to `CLAUDE.md`'s workflow; add `**Status:**` to existing plans, marking merged ones done.
 
 ## 2026-11-08 · after `deba336`: plugin pins, workflows, containers, browser security
 

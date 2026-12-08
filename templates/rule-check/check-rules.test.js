@@ -226,3 +226,36 @@ test("accepts repeated or global flags in a rule", () => {
   assert.equal(custom.regex.flags, "gi");
   assert.equal(custom.allowRegex.flags, "i");
 });
+
+test("a comment opener inside a regular expression hides nothing after it", () => {
+  const src = [
+    "const blank = /^\\/*$/;",
+    'supabase.from("a");',
+    'const urls = /https?:\\/\\//g; supabase.from("b");',
+    'const cls = /[/*]/; db.rpc("c");',
+    'if (x) return /\\/\\//.test(y) && supabase.from("d");',
+  ].join("\n");
+  assert.deepEqual(
+    lines(checkSource(rule("no-direct-db"), src, "src/x.ts")),
+    [2, 3, 4, 5],
+  );
+});
+
+test("division is still read as division, so a real comment after it is still blanked", () => {
+  const blanked = (code, comment) =>
+    assert.equal(
+      blankComments(code + comment),
+      code + " ".repeat(comment.length),
+    );
+  blanked("const r = a / b; ", "// supabase.from('x')");
+  blanked("const r = (a) / 2 ", "/* supabase.from('x') */");
+  blanked("const r = x[0] / y.z ", "// db.rpc('y')");
+});
+
+test("a comment opener in JSX text with no end hides nothing after it", () => {
+  const src = ["<Text>a /* b</Text>;", 'supabase.from("x");'].join("\n");
+  assert.deepEqual(
+    lines(checkSource(rule("no-direct-db"), src, "src/x.tsx")),
+    [2],
+  );
+});

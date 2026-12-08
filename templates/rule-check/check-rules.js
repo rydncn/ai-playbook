@@ -44,11 +44,51 @@ const JS_LIKE = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"]);
 
 const isTestFile = (rel) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(rel);
 
+// After one of these, a `/` starts a regular expression, not a division.
+// `<` and `>` are left out: in JSX they come before `</Tag>` and text.
+const BEFORE_REGEX = new Set("(,=:[!&|?{};+-*%~^".split(""));
+const KEYWORDS_BEFORE_REGEX = new Set(
+  "return typeof case do else in of new delete void throw yield await instanceof".split(
+    " ",
+  ),
+);
+
+/** Whether a `/` at index i starts a regular expression literal. */
+function startsRegex(source, i) {
+  let j = i - 1;
+  while (j >= 0 && /\s/.test(source[j])) j -= 1;
+  if (j < 0) return true;
+  if (BEFORE_REGEX.has(source[j])) return true;
+  const word = /[A-Za-z_$][\w$]*$/.exec(source.slice(0, j + 1));
+  return word !== null && KEYWORDS_BEFORE_REGEX.has(word[0]);
+}
+
+/** The index just past the regular expression starting at i, or -1. */
+function regexEnd(source, i) {
+  let inClass = false;
+  for (let j = i + 1; j < source.length; j += 1) {
+    const c = source[j];
+    if (c === "\n") return -1;
+    if (c === "\\") j += 1;
+    else if (c === "[") inClass = true;
+    else if (c === "]") inClass = false;
+    else if (c === "/" && !inClass) return j + 1;
+  }
+  return -1;
+}
+
 /**
  * Replace JS/TS comments with spaces, keeping line breaks so line numbers
- * survive, and leaving string and template literals untouched. Regex
- * literals are not parsed; a `//` inside one would be blanked, which can only
- * hide a match, never invent one.
+ * survive, and leaving string, template and regular expression literals
+ * untouched, so a `/*` or `//` inside one hides nothing after it. A `/*` with
+ * no end is left as code: a real comment always ends, and a `/*` in JSX text
+ * (`<Text>a /* b</Text>`) would otherwise hide the rest of the file.
+ *
+ * Not parsed: JSX text. A `//` in it blanks the rest of its line, and a `/*`
+ * in it that a real comment's `*\/` later closes blanks the code between.
+ * Write such text as a string (`{"a /* b"}`). Either can only hide a match,
+ * never invent one, so a check that must hold for every file takes its
+ * comments from a real parser instead (rule 1).
  */
 function blankComments(source) {
   let out = "";
@@ -81,11 +121,28 @@ function blankComments(source) {
       quote = c;
       out += c;
       i += 1;
+    } else if (
+      c === "/" &&
+      next !== "/" &&
+      next !== "*" &&
+      startsRegex(source, i) &&
+      regexEnd(source, i) !== -1
+    ) {
+      const end = regexEnd(source, i);
+      out += source.slice(i, end);
+      i = end;
     } else if (c === "/" && next === "/") {
       while (i < source.length && source[i] !== "\n") {
         out += " ";
         i += 1;
       }
+    } else if (
+      c === "/" &&
+      next === "*" &&
+      source.indexOf("*/", i + 2) === -1
+    ) {
+      out += c;
+      i += 1;
     } else if (c === "/" && next === "*") {
       out += "  ";
       i += 2;
