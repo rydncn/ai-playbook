@@ -15,7 +15,12 @@ import { fileURLToPath } from "node:url";
 
 import { afterEdit } from "./after-edit.mjs";
 import { beforeStop } from "./before-stop.mjs";
-import { checkPlugins } from "./check-plugins.mjs";
+import {
+  checkPlugins,
+  checkHooksPath,
+  checkHandoff,
+} from "./check-plugins.mjs";
+import { contextSizes } from "./session-size.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -891,4 +896,214 @@ test("check-plugins runs as a hook: prints the warning and exits 0", () => {
   });
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /missing@ai-playbook/);
+});
+
+// check-plugins also reports, at session start, a pre-push hook git won't run
+// and a handoff too long to read cheaply.
+
+function gitProject({ prePush = true, husky = null, handoffLines = 0 } = {}) {
+  const dir = mkdtempSync(path.join(tmpdir(), "hooks-start-"));
+  spawnSync("git", ["init", "-q", dir]);
+  if (prePush) {
+    mkdirSync(path.join(dir, ".claude", "hooks"), { recursive: true });
+    writeFileSync(
+      path.join(dir, ".claude", "hooks", "pre-push"),
+      "#!/bin/sh\n",
+    );
+  }
+  if (husky !== null) {
+    mkdirSync(path.join(dir, ".husky"));
+    writeFileSync(path.join(dir, ".husky", "pre-push"), husky);
+  }
+  if (handoffLines) {
+    mkdirSync(path.join(dir, "docs"));
+    writeFileSync(
+      path.join(dir, "docs", "handoff.md"),
+      Array.from({ length: handoffLines }, (_, i) => `line ${i}`).join("\n") +
+        "\n",
+    );
+  }
+  return dir;
+}
+
+test("session start reports a pre-push hook that git isn't pointed at", () => {
+  const dir = gitProject();
+  const message = checkHooksPath({ projectDir: dir });
+  assert.match(message, /core\.hooksPath is not set/);
+  assert.match(message, /git config core\.hooksPath \.claude\/hooks/);
+  assert.match(message, /ignore-scripts/);
+
+  spawnSync("git", ["-C", dir, "config", "core.hooksPath", ".githooks"]);
+  assert.match(
+    checkHooksPath({ projectDir: dir }),
+    /core\.hooksPath is \.githooks/,
+  );
+});
+
+test("session start says nothing when git runs pre-push, through the folder or through Husky", () => {
+  const dir = gitProject();
+  for (const value of [".claude/hooks", ".claude/hooks/", "./.claude/hooks"]) {
+    spawnSync("git", ["-C", dir, "config", "core.hooksPath", value]);
+    assert.equal(checkHooksPath({ projectDir: dir }), null, value);
+  }
+
+  const husky = gitProject({ husky: "sh .claude/hooks/pre-push\n" });
+  spawnSync("git", ["-C", husky, "config", "core.hooksPath", ".husky/_"]);
+  assert.equal(checkHooksPath({ projectDir: husky }), null);
+
+  const unwired = gitProject({ husky: "npm test\n" });
+  spawnSync("git", ["-C", unwired, "config", "core.hooksPath", ".husky/_"]);
+  assert.match(checkHooksPath({ projectDir: unwired }), /\.husky\/pre-push/);
+});
+
+test("session start says nothing about hooks for a project without pre-push or git", () => {
+  assert.equal(
+    checkHooksPath({ projectDir: gitProject({ prePush: false }) }),
+    null,
+  );
+  const noGit = mkdtempSync(path.join(tmpdir(), "hooks-start-"));
+  mkdirSync(path.join(noGit, ".claude", "hooks"), { recursive: true });
+  writeFileSync(path.join(noGit, ".claude", "hooks", "pre-push"), "");
+  assert.equal(checkHooksPath({ projectDir: noGit }), null);
+});
+
+test("session start reports a handoff past its length, and is quiet under it or without one", () => {
+  assert.equal(checkHandoff({ projectDir: gitProject() }), null);
+  assert.equal(
+    checkHandoff({ projectDir: gitProject({ handoffLines: 150 }) }),
+    null,
+  );
+  const message = checkHandoff({
+    projectDir: gitProject({ handoffLines: 460 }),
+  });
+  assert.match(message, /docs\/handoff\.md is 460 lines/);
+  assert.match(message, /150/);
+  assert.match(message, /replace/i);
+});
+
+test("check-plugins runs as a hook: prints every session-start note together", () => {
+  const dir = gitProject({ handoffLines: 200 });
+  const run = spawnSync("node", [path.join(here, "check-plugins.mjs")], {
+    input: JSON.stringify({
+      hook_event_name: "SessionStart",
+      source: "startup",
+    }),
+    env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
+    encoding: "utf8",
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /core\.hooksPath/);
+  assert.match(run.stdout, /handoff\.md is 200 lines/);
+});
+
+// session-size: one reminder, when a new prompt arrives in a session that has
+// already done a lot, that a new task belongs in a fresh session (rule 17).
+
+const row = (value) => JSON.stringify(value);
+const assistant = (tokens, extra = {}) =>
+  row({
+    type: "assistant",
+    isSidechain: false,
+    message: {
+      usage: {
+        input_tokens: 2,
+        cache_read_input_tokens: tokens - 1002,
+        cache_creation_input_tokens: 500,
+        output_tokens: 500,
+      },
+    },
+    ...extra,
+  });
+
+test("session-size reads what the main thread added since the session or its last compaction", () => {
+  const transcript = [
+    row({ type: "user", message: { content: "start" } }),
+    assistant(300_000, { isSidechain: true }),
+    assistant(50_000),
+    assistant(120_000),
+    "not json",
+    "",
+  ].join("\n");
+  assert.deepEqual(contextSizes(transcript), { start: 50_000, last: 120_000 });
+  const compacted = [
+    assistant(40_000),
+    assistant(620_000),
+    row({ type: "system", subtype: "compact_boundary" }),
+    assistant(126_000),
+    assistant(285_000),
+  ].join("\n");
+  assert.deepEqual(contextSizes(compacted), { start: 126_000, last: 285_000 });
+  assert.deepEqual(contextSizes(""), { start: null, last: null });
+});
+
+function sizeRun(rows, env = {}) {
+  const dir = mkdtempSync(path.join(tmpdir(), "hooks-size-"));
+  const transcript = path.join(dir, "session.jsonl");
+  writeFileSync(transcript, rows.join("\n") + "\n");
+  const run = (more = []) => {
+    if (more.length)
+      writeFileSync(transcript, [...rows, ...more].join("\n") + "\n");
+    return spawnSync("node", [path.join(here, "session-size.mjs")], {
+      input: JSON.stringify({
+        hook_event_name: "UserPromptSubmit",
+        session_id: "s1",
+        transcript_path: transcript,
+        prompt: "next",
+      }),
+      env: { ...process.env, SESSION_SIZE_STATE_DIR: dir, ...env },
+      encoding: "utf8",
+    });
+  };
+  return run;
+}
+
+test("session-size reminds once, on a new prompt past the mark, and asks whether it is a new task", () => {
+  const run = sizeRun([assistant(80_000), assistant(240_000)]);
+  const first = run();
+  assert.equal(first.status, 0, first.stderr);
+  const output = JSON.parse(first.stdout);
+  assert.equal(output.hookSpecificOutput.hookEventName, "UserPromptSubmit");
+  const context = output.hookSpecificOutput.additionalContext;
+  assert.match(context, /160,000 tokens/);
+  assert.match(context, /new task/);
+  assert.match(context, /same task, carry on/);
+  assert.match(output.systemMessage, /160k tokens added/);
+
+  const again = run([assistant(400_000)]);
+  assert.equal(again.status, 0, again.stderr);
+  assert.equal(again.stdout, "", "once per session");
+});
+
+test("session-size stays quiet under the mark, and reads the mark from the environment", () => {
+  assert.equal(sizeRun([assistant(80_000), assistant(220_000)])().stdout, "");
+  const lower = sizeRun([assistant(80_000), assistant(220_000)], {
+    CLAUDE_SESSION_SIZE_MARK: "100000",
+  })();
+  assert.match(JSON.parse(lower.stdout).systemMessage, /140k tokens added/);
+});
+
+test("session-size reminds again after a compaction has started the count again", () => {
+  const run = sizeRun([assistant(20_000), assistant(200_000)]);
+  assert.notEqual(run().stdout, "");
+  const after = run([
+    row({ type: "system", subtype: "compact_boundary" }),
+    assistant(30_000),
+    assistant(100_000),
+  ]);
+  assert.equal(after.stdout, "", "under the mark since the compaction");
+  const later = run([
+    row({ type: "system", subtype: "compact_boundary" }),
+    assistant(30_000),
+    assistant(200_000),
+  ]);
+  assert.match(JSON.parse(later.stdout).systemMessage, /170k tokens added/);
+});
+
+test("session-size never fails a prompt, even without a transcript", () => {
+  const result = spawnSync("node", [path.join(here, "session-size.mjs")], {
+    input: JSON.stringify({ transcript_path: "/nonexistent/x.jsonl" }),
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, "");
 });

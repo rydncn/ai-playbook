@@ -18,6 +18,13 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # An Expo app: the SDK fixes these at exact versions
+      # (node_modules/expo/bundledNativeModules.json), and React Native's
+      # renderer is built against one exact React. They move with the SDK
+      # (`npx expo install --fix`), never on their own. Uncomment for Expo.
+      # - dependency-name: "react"
+      # - dependency-name: "react-dom"
+      # - dependency-name: "react-native"
     groups:
       minor-and-patch:
         update-types: [minor, patch]

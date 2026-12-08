@@ -75,6 +75,15 @@ claude plugin list
 - **The plugin check hook** ([`templates/hooks/check-plugins.mjs`](../templates/hooks/check-plugins.mjs)) warns at the start of any session where an enabled plugin is missing. The account-level plugin list a cloud session can read doesn't show plugins installed in the container, so `claude plugin list` is the check.
 - The setup script's result is cached for a few days, so later sessions start quickly.
 
+### What a cloud session can't do
+
+A project's build met each of these only when its plan needed it, late. Plan around them from the first slice, and say in the plan who does each one:
+
+- **Merge its own pull request.** The session's own permission check refused the agent's merge, twice, even where the project allowed it. Decide who merges in an ADR at setup, and expect a person to press the button.
+- **Download a workflow run's artifacts.** A build made in GitHub Actions (an APK, a report) stays on the run's page; the session can't hand it over. A person downloads it.
+- **Run a Codex review.** The `codex` plugin needs its CLI, which a cloud session doesn't have. A different model's review runs on a person's machine, or the plan names another reviewer.
+- **Build a native app.** No Xcode, no Android SDK, and some native libraries can't be fetched. Build in CI or on a person's machine ([React Native rule](../templates/rules/react-native.md#a-real-phone-from-the-first-slice)).
+
 ## Unattended runs
 
 An agent can work while nobody watches: a scheduled task, an overnight run through a queue of tickets, a cloud session left running. Mistakes then compound for hours before anyone sees them, so:

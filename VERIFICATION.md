@@ -26,7 +26,7 @@ Three sets of plugins each come with a flow of their own. This is the one path t
 | `docs/decisions/`       | One ADR per decision with real alternatives ([template](templates/ADR.md))                                        |
 | `docs/plans/NNN-*.md`   | One plan per slice of work ([template](templates/PLAN.md)), or one issue per slice ([tickets](templates/tickets)) |
 | `docs/device-checks.md` | Dated observations only a device can make, for apps with a native surface                                         |
-| `docs/handoff.md`       | Where the work is, for the next session                                                                           |
+| `docs/handoff.md`       | Where the work is, for the next session; replaced each time, under 150 lines                                      |
 
 A larger project keeps one design per feature in `docs/designs/` instead of a single `docs/design.md`.
 
