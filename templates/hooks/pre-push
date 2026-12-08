@@ -21,13 +21,29 @@ set -eu
 # this is the backstop, in auto mode especially, which allows pushes to the
 # default branch unless something stops them. A person who means to push to
 # main skips it with --no-verify, which the settings template asks about.
-while read -r _local _sha remote _remote_sha; do
+#
+# In a public repository, with scripts/check-session-links.mjs copied from
+# templates/public-repo, the commits being pushed must also carry no Claude
+# Code session or project links.
+zero=0000000000000000000000000000000000000000
+while read -r _local local_sha remote remote_sha; do
   case "$remote" in
     refs/heads/main | refs/heads/master)
       echo "pre-push: refusing to push to ${remote#refs/heads/}; open a pull request instead." >&2
       exit 1
       ;;
   esac
+  [ -f scripts/check-session-links.mjs ] || continue
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_sha" = "$zero" ]; then
+    set -- "$local_sha" --not --remotes
+  else
+    set -- "$remote_sha..$local_sha"
+  fi
+  if ! node scripts/check-session-links.mjs "$@" >&2; then
+    echo "pre-push: a commit carries a session link, so nothing was pushed." >&2
+    exit 1
+  fi
 done
 
 CHECKS="${PRE_PUSH_CHECKS:-typecheck lint}"

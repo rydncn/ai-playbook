@@ -1,0 +1,63 @@
+name: Public repository
+
+# For a public repository: no Claude Code session or project links in a pull
+# request's commits, title or description, and no private name in any tracked
+# file or commit message. The playbook runs its own templates, in
+# templates/public-repo; a project copies them into scripts/. The word list is
+# the PRIVATE_WORDS repository secret.
+# Runs again when the description is edited, so fixing the text clears it
+# without a new push.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-repo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  session-links:
+    name: Session links
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # reads every commit the pull request adds
+
+      # The title and description arrive through the environment, never
+      # written into the script, so their text can't run as shell.
+      - name: No session links in the commits or the pull request
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+        run: node templates/public-repo/check-session-links.mjs "$RANGE"
+
+  private-words:
+    name: Private words
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # reads every commit message
+
+      # Fails when the secret is missing (a fork's pull request gets none), so
+      # the check can't pass by checking nothing. Hits are reported by their
+      # position in the list, never the word: these logs are public.
+      - name: No private words in any file or commit message
+        env:
+          PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}
+        run: node templates/public-repo/check-private-words.mjs
