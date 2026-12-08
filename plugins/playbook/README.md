@@ -1,6 +1,6 @@
 # playbook
 
-Ryan's own skills, designed to sit alongside Superpowers rather than replace any of it:
+The playbook's own skills, designed to sit alongside Superpowers rather than replace any of it:
 
 - `/playbook:init-project` sets up or audits a project: a lean CLAUDE.md, path-scoped rules files, and shared permission guardrails.
 - `/playbook:design` interviews you, one question at a time, to write a feature's design with numbered acceptance criteria.

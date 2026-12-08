@@ -2,6 +2,17 @@
 
 Nothing counts as done until its effect has been checked by something other than the agent that did the work. This is how that works in practice.
 
+A few words used throughout:
+
+| Term                 | Meaning                                                                                                                                                                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One-way door         | A change that is hard to undo: a migration, deleted data, auth, a public API, agent configuration, a new dependency, release settings. A person reads its diff before it merges. Everything else is a two-way door, undone by a revert. |
+| Slice                | The smallest piece of work that delivers something a user can see, with its own acceptance criteria and pull request.                                                                                                                   |
+| Acceptance criterion | A numbered given/when/then statement in the design. A test that proves one names it (`AC3: …`), and CI checks each has a passing test.                                                                                                  |
+| The review gate      | The required CI check that reads the automated review's verdict and holds a must-fix finding or a one-way door until a person approves that commit.                                                                                     |
+| Handoff              | `docs/handoff.md`: where the work stands, for the next session, replaced each time.                                                                                                                                                     |
+| Planted break        | A deliberate fault put in to watch a test or check fail, proving it can.                                                                                                                                                                |
+
 ## The path
 
 Three sets of plugins each come with a flow of their own. This is the one path through them; where two offer the same step, this table says which one the playbook uses. Each step is also plain documents and commands, so a session without the plugins, or a person without Claude Code, follows the same path by hand.
