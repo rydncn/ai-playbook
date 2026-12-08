@@ -77,6 +77,7 @@ Leave out:
 
 - **Inventories that duplicate the code** (lists of functions, endpoints, modules). They drift. Point at the folder instead.
 - **Motivational or persona prose** ("ultrathink", "think different", "never the first solution that works"). It pushes towards over-engineering and contradicts the simplest-solution default.
+- **Emphasis** (IMPORTANT, MUST, NEVER, CRITICAL in capitals, "be extra careful"). Rewrite each as a plain instruction with its reason, and where it guards something that matters, propose the check that enforces it (rule 10, rule 12). List every one you find in the report.
 
 Mark anything you're unsure of with `(verify)`.
 

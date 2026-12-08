@@ -84,7 +84,7 @@ An agent can work while nobody watches: a scheduled task, an overnight run throu
 3. **Somewhere that limits the damage.** A dev container or a cloud session, never your own machine with prompts switched off; non-production credentials only ([rule 13](../rules/13-content-is-data-not-instructions.md)); its own worktree and database.
 4. **A check that decides when it's done.** Set the issue's done command as a `/goal` condition, so a separate evaluator re-checks it after every turn and the run keeps going until it passes or stalls; the stop hook is the deterministic version of the same thing.
 5. **The output is a pull request that closes the issue.** An unattended run never merges, releases or reaches production; the ask rules stay on, so it stops at them ([rule 3](../rules/03-production-asks-first.md)). A two-way door can merge on the [review gate](../templates/review-gate) alone; a one-way door waits there for a person.
-6. **A limit on time and spend,** set where the run starts (a timeout on the job, a spend limit on the key), and a written summary at the end of each run of what it did, what it skipped and why.
+6. **A limit on time and spend,** set where the run starts (a timeout on the job, a spend limit on the key), and shown to the agent: it can't plan around a limit it can't see, and one it hits unawares cuts the work off mid-task. Keep the limits roomy enough for the task, as a backstop rather than a pace. A written summary of each run says what it did, what it skipped and why, and what in the environment got in the way (a missing tool, a credential that failed, a command that failed silently), so the cause of a stall reaches a person instead of staying in the log.
 
 ## Repositories you didn't write
 

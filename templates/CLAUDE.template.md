@@ -6,7 +6,8 @@ about 200 lines and include only what the agent would otherwise get wrong.
 Rules for one part of the codebase go in .claude/rules/<area>.md with paths:
 frontmatter, which load only when the agent works on matching files.
 Leave out lists the code already holds (functions, endpoints, modules) and
-any motivational prose. Delete these comments when you're done.
+any motivational prose or capitalised emphasis (IMPORTANT, MUST, NEVER).
+Delete these comments when you're done.
 -->
 
 <One or two sentences: what this is and who uses it.>
