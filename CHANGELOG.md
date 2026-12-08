@@ -1,12 +1,60 @@
 # Changelog
 
-Newest first. Each entry names the commit it follows and says what a project set up against an earlier commit should do about it. A project records the commit it was set up against in its `CLAUDE.md`; to catch up, read from that commit upwards.
+Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards.
 
 ## 2026-11-26 · the ablation trial measures its own noise
 
 - **The [noise band](docs/trials/ablation.md#the-noise-band):** arm C runs twice, and a difference between arms counts only when it is bigger than the gap between C's two runs. If that gap is already bigger than the decision bars, every arm runs twice before deciding. About 6 more hours. From Uber Engineering's [skill evals](https://x.com/UberEng/status/2125008806249930999), which report every ablation against how much two identical runs differ.
 
 **Existing projects:** nothing to do.
+
+## 2026-11-26 · v1.2.0: feedback from a feature build
+
+A three-step feature build, on Windows with an existing Husky setup and an orchestrating session directing subagents, confirmed most of v1.1.0 and found these:
+
+- **The stop hook remembers a send-back.** It sent the session back twice, minutes apart, for the same failure. It now doesn't send back again while the tree is unchanged since it did, and shows a one-line note instead. A project file that can't be read is still reported every time. Tested.
+- **Its message leads with what fails,** then allows for a failure that is another agent's work in progress: leave it and say exactly what fails. Tested.
+- **`lintChanged`** in `.claude/playbook.json`: the stop hook runs it in place of `lint`, for a project whose whole-repo lint is too slow for every turn.
+- **`knownFailing`:** a command that exists but fails on this checkout, with the reason. The stop hook skips it; the setup run reports it as known, and says when it passes again. Tested.
+- **One-way paths can carry their reason,** as an object from glob to why; the review gate reads both forms. The setup run warns about a glob that matches no tracked file. Tested, including that its glob matching agrees with the gate's.
+- **Paths with spaces on Windows.** The edit hook now quotes them for `cmd.exe`, where before they were split. Tested.
+- **`.claude/settings.json` asks before an edit,** like the project file and the hooks, since it decides which hooks run.
+- **Setup:** the setup skill no longer sets `core.hooksPath` over Husky, and adds the `.prettierignore` and `.gitattributes` lines. A project with no CI uses the run-every-command script as its stand-in, and says so. Coverage counts every source file, so a file's first test can't lower it.
+- **Rules:** rule 15 checks `git diff` is empty before the next planted break; rule 9 covers thresholds nothing runs.
+- **Subagents** ([VERIFICATION.md](VERIFICATION.md#3-build-against-the-check)): reviewers read commits, not the tree; each commit is type-checked and carries the trailer of the model that wrote it; tasks go out in grouped briefs with one reviewer each; each fix round gets its own review; and where to stop following findings into older code.
+- **Designs** ask what else draws on a limit the design uses, and mark a criterion a later slice makes untrue as superseded.
+
+**Existing projects:** copy the updated `after-edit.mjs`, `before-stop.mjs` and `project-config.mjs`, and the review gate's `gate.mjs` to `scripts/review-gate.mjs`. Add the two `settings.json` ask rules. Move any command you dropped for failing on this checkout into `knownFailing`, add `lintChanged` if lint is slow, then run `node .claude/hooks/project-config.mjs`.
+
+## 2026-11-25 · v1.1.0: feedback from a build phase
+
+A project's first build phase, with an orchestrating session handing tasks to subagents, found these:
+
+- **Two more command slots.** `.claude/playbook.json` now takes `integration`, a second test tier such as a real-database suite, and `coverage`, the suite with its threshold enforced. No hook runs either.
+- **Every command once, at setup.** `node .claude/hooks/project-config.mjs` runs each command in the file (all but `format`) and says which fail. The setup skill and [docs/new-project.md](docs/new-project.md) now ask for it. Tested, including a real shell run.
+- **The stop hook waits for background agents.** It fired about ten times on a session that edited nothing, each time on a subagent's deliberate failing-test step. While a background subagent or workflow is running it now only warns, and it checks at the first stop after they finish. It reads Claude Code's `background_tasks` in the Stop input; a version that doesn't send it checks every time. Tested with recorded input, not yet in a real session.
+- **Shell edits are checked.** A `sed -i` reached the pre-commit hook unlinted. The edit hook now also runs after each Bash command, on the files it changed (up to 20), using a new `PreToolUse` entry to note when the command started. Tested, including a real git run.
+- **"Unused" mid-change.** The edit hook's message now says an unused name that a later step will use can wait, rather than hiding those errors.
+- **The unit tier can't reach a database** ([rule 16](rules/16-acceptance-tests-are-isolated-and-real.md)). The stop hook's changed-tests run picked up a new real-database test under the unit config; a finished one would have connected with whatever `.env` holds. The unit setup now points the database URL at nothing, the other tier's files are excluded by pattern before the first is written, and each real-database test refuses a non-local host. The [project file's README](templates/project/README.md#choosing-commands) says `testChanged` runs only the unit tier.
+- **Prove the test bites** ([rule 15](rules/15-tests-must-be-seen-to-fail.md)). Many behaviours already existed and their tests passed first time. A test that passes first time now records a planted break and the failure it gave, in the plan and slice templates too.
+- **Undo a break by an edit** (rule 15). `git checkout -- file` on Windows with `core.autocrlf` rewrote a file with CRLF, and the linter flagged every line.
+- **Subagents** ([VERIFICATION.md](VERIFICATION.md#3-build-against-the-check)): one implementer at a time in a working tree, a read-only reviewer alongside, commits one at a time because lint-staged stashes the tree, and evidence rather than a report.
+- **What only a real browser or screen reader can show.** The design, plan and slice templates now ask it of each criterion and task, and the [review brief](templates/REVIEW.md) lists it, with two more test gaps an independent review found: a concurrency test whose runs never overlap, and a clause of a criterion with no test.
+
+**Existing projects:** copy the updated `after-edit.mjs`, `before-stop.mjs` and `project-config.mjs` into `.claude/hooks/`, and merge the new `PreToolUse` entry and the `Bash` matcher from `settings.hooks.json`. Add `integration` and `coverage` to `.claude/playbook.json` where the project has them, then run `node .claude/hooks/project-config.mjs` and fix what fails. Add the database line to the unit tests' setup, and exclude real-database tests from the unit config. Copy the new `REVIEW.md` items into `docs/review-brief.md`.
+
+## 2026-11-25 · v1.0.0: fixes from the first project on the project file
+
+The first project to use `.claude/playbook.json` (a Node app on Windows, with Husky) found these:
+
+- **The edit hook could run a file name.** On Windows the hooks run commands through `cmd.exe`, so a file named `a&calc.ts` would have run `calc`. The edit hook now refuses a path with a character `cmd.exe` acts on. Tested.
+- **The agent could edit what checks it.** [`settings.json`](templates/settings.json) now asks before any edit to `.claude/playbook.json` or `.claude/hooks/`.
+- **The stop hook ran every turn on a checkout that's always dirty.** It now skips a turn when the tree is exactly as it was at its last passing run. Tested, and run against a real repository.
+- **A misspelt setting** now names the one it's closest to.
+- **Line endings, Prettier and Husky:** the [hooks README](templates/hooks/README.md) now says to keep `.claude/hooks/` at LF and out of the formatter, and how to wire `pre-push` with Husky rather than replace it. This repository has a `.gitattributes`, so a Windows clone gets the templates byte for byte.
+- **Choosing commands:** the [project file's README](templates/project/README.md) says which commands belong in it, how to lint only what changed, what `format`, `e2e` and an empty `checks` mean, and that releases are git tags.
+
+**Existing projects:** copy the updated `after-edit.mjs`, `before-stop.mjs` and `project-config.mjs`, add the four `ask` rules from `templates/settings.json`, and add `.claude/hooks/** text eol=lf` to `.gitattributes`.
 
 ## 2026-11-24 · one project file
 
