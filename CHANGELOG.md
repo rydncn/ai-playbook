@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards.
 
+## 2026-11-26 · the ablation trial measures its own noise
+
+- **The [noise band](docs/trials/ablation.md#the-noise-band):** arm C runs twice, and a difference between arms counts only when it is bigger than the gap between C's two runs. If that gap is already bigger than the decision bars, every arm runs twice before deciding. About 6 more hours. From Uber Engineering's [skill evals](https://x.com/UberEng/status/2125008806249930999), which report every ablation against how much two identical runs differ.
+
+**Existing projects:** nothing to do.
+
 ## 2026-11-26 · v1.2.0: feedback from a feature build
 
 A three-step feature build, on Windows with an existing Husky setup and an orchestrating session directing subagents, confirmed most of v1.1.0 and found these:
