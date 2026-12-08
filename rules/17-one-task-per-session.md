@@ -4,7 +4,7 @@
 
 ## Rule
 
-Each task starts in a fresh session (`/clear`, or a new session), and a session doesn't carry one task's context into the next. Exploration that reads many files goes to subagents, which return only their findings. After two corrections on the same problem, start again in a fresh session with a better prompt rather than correcting a third time. When the work moves to a new session part-way through, write a handoff (`/handoff`, or `docs/handoff.md`) and start the new session from it. Within one task, let Claude Code compact when it needs to; `/compact <what to keep>` steers what survives.
+Each task starts in a fresh session (`/clear`, or a new session), and a session doesn't carry one task's context into the next. A subagent is worth it for exploration that would fill the context with files the task won't need again, because it returns only its findings; Claude delegates on its own judgement, so this isn't a step to force. After two corrections on the same problem, start again in a fresh session with a better prompt rather than correcting a third time. When the work moves to a new session part-way through, write a handoff (`/handoff`, or `docs/handoff.md`) and start the new session from it. Within one task, let Claude Code compact when it needs to; `/compact <what to keep>` steers what survives.
 
 ## Why
 

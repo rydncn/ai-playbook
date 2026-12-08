@@ -7,7 +7,9 @@ argument-hint: <what went wrong, or leave empty to use the recent conversation>
 What happened: $ARGUMENTS (if empty, use the most recent mistake or correction in this conversation).
 
 1. Name the root cause in one sentence: what did Claude not know, or assume wrongly?
-2. Write the lesson as a short, specific instruction that would have prevented it. Prefer "Do X" over "Don't Y", and include the concrete command, path, or name. Good: "Run `pnpm test:unit`, not `npm test`; the root test script needs Docker." Bad: "Be careful with tests."
+2. Write the lesson as a short, specific instruction that would have prevented it, with its reason in a clause, so a later reader can tell when it no longer applies. Prefer "Do X" over "Don't Y", and include the concrete command, path, or name. Good: "Run `pnpm test:unit`, not `npm test`; the root test script needs Docker." Bad: "Be careful with tests", or "IMPORTANT: ALWAYS run the tests": emphasis adds effort everywhere without saying what to do.
+   - If the lesson is about how the model behaved (it skipped a step, stopped early, didn't check its work) rather than a fact about the project, end it with the model and month, such as "(Opus 5.5, 2026-12)", so it can be retired when a newer model no longer needs it.
+   - If the work was shallow rather than wrong, suggest a higher effort level first, and write a lesson only if that doesn't fix it.
 3. Decide where it belongs:
    - **This project only** → the project's `CLAUDE.md`, under `## Lessons`. If it applies to one area of the code only, the matching `.claude/rules/<area>.md` file (create one with `paths:` frontmatter if none exists).
    - Always write it into the repo. Claude's auto memory stays on one machine, so a lesson kept only there never reaches other machines or cloud sessions.

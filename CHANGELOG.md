@@ -2,6 +2,18 @@
 
 Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards.
 
+## 2026-12-08 · less structure the model no longer needs
+
+From Anthropic's [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/): structure that patched an earlier model's gaps now costs work without improving it, and an agent can't plan around a limit it can't see.
+
+- **[Rule 10](rules/10-keep-always-loaded-context-small.md)** also removes emphasis (IMPORTANT, MUST, NEVER, CRITICAL, "be extra careful") and rules that patched an older model. It names `/doctor prompt-audit` for `CLAUDE.md`, rules and skills, and `/claude-api prompt-audit` for the prompts workflows send, to run again with each new model generation. `/playbook:init-project` flags emphasis, and the `CLAUDE.md` template says to leave it out.
+- **`/playbook:lesson`** gives each lesson its reason, dates a lesson about how the model behaved with the model and month so it can be retired, and suggests a higher effort level before a lesson about shallow work.
+- **[The slice runner](templates/runner)** tells the session when the job will stop and how many turns it has, and lets it run `date`. Its summary ends with the environment's problems (a missing tool, a failed credential, a command that did nothing), and a hand-back comment now quotes the summary. Checked with zizmor and by running the hand-back script with and without a summary; not yet run in Actions.
+- **[Unattended runs](docs/agent-environment.md#unattended-runs)** show the agent its time and spend limits, and report what in the environment got in the way.
+- **[Rule 17](rules/17-one-task-per-session.md)** says when a subagent is worth it, rather than sending all exploration to one.
+
+**Existing projects:** run `/doctor prompt-audit` and rewrite any emphasis it or a search for capitalised IMPORTANT, MUST, NEVER and CRITICAL finds, each as a plain instruction with its reason, or as a check where it guards something that matters. If the project copied the slice runner, copy the updated `runner.yml` and refill its TODOs. If its `CLAUDE.md` says to send exploration to subagents, soften it the same way.
+
 ## 2026-11-26 · the ablation trial measures its own noise
 
 - **The [noise band](docs/trials/ablation.md#the-noise-band):** arm C runs twice, and a difference between arms counts only when it is bigger than the gap between C's two runs. If that gap is already bigger than the decision bars, every arm runs twice before deciding. About 6 more hours. From Uber Engineering's [skill evals](https://x.com/UberEng/status/2125008806249930999), which report every ablation against how much two identical runs differ.
