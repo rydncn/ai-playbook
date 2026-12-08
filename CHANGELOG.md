@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards, and skip any step marked **Undone**: a later entry reversed it. An entry that reverses an earlier step marks that step where it is.
 
+## 2026-12-08 · the review gate's approval names the commit
+
+An outside review of the playbook found that the review gate, the one control every unattended run relies on, could be passed by the agent it guards:
+
+- **An approval names the commit it approves** ([review gate](templates/review-gate)). The `human-approved` label is gone: it wasn't tied to a commit, so an approval given after reading one commit also passed a commit pushed later, and it survived a push whenever the job that removed it failed. A person now approves with an approving review on the head commit, or a review (a comment will do, on a pull request opened in your name) that says `Approved <sha>` for it. Submitting a review reruns the gate. Tested.
+- **The verdict comes from the review run** ([`claude-review.yml`](templates/claude-review.yml)). Any workflow on any branch posts as `github-actions[bot]`, so the gate no longer trusts a comment for being from that account. It takes the verdict from the review job in its own run; when a person's review reruns it, it takes a recorded verdict only after checking that the run the comment names is this workflow, on a pull request event, for this commit. Tested.
+- **Agents get their own GitHub account** ([new project, step 7](docs/new-project.md#7-review)), with a token that can't push workflow files. While agents act as you, the gate can't tell your approval from theirs. The [settings template](templates/settings.json) now asks before `gh pr review` and the reviews API, as a tripwire only.
+
+**Existing projects:** copy `gate.mjs` to `scripts/review-gate.mjs` and `outcomes.mjs` to `scripts/review-outcomes.mjs`. In `.github/workflows/claude-review.yml`, take the template's `on:`, `concurrency:`, the review job's `if:` and `outputs:`, the "Record the verdict" step, and the gate job, and delete the "Reset approval" job; keep your prompt. Add the two ask rules to `.claude/settings.json`. Delete the `human-approved` label, and approve from now on with a review that says `Approved <sha>`. Set up the agent account and its token, and sign the agents' `gh` and cloud sessions in as that account.
+
 ## 2026-12-08 · v1.3.0: feedback from a phone app build
 
 A phone app built over about five weeks, mostly in cloud sessions, with thousands of tests and several review rounds, found these:

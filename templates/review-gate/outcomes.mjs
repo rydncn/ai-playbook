@@ -9,7 +9,7 @@
 // - automated: the review's last verdict was a two-way door with nothing to
 //   fix, and no person approved it;
 // - person: a login in HUMAN_APPROVERS approved it, by an approving review or
-//   the `human-approved` label;
+//   a review that says "Approved <sha>" for its last commit;
 // - unreviewed: no verdict was recorded (the review didn't run, or it was
 //   merged before the gate existed).
 //
@@ -46,7 +46,7 @@ export function lastVerdict(comments) {
     .at(-1);
   if (!c) return null;
   const text = c.body
-    .replace(/^<!-- review-gate-verdict [0-9a-f]+ -->/, "")
+    .replace(/^<!-- review-gate-verdict [0-9a-f]+(?: run=\d+)? -->/, "")
     .replace(/```(json)?/g, "")
     .trim();
   return parseVerdict(text).verdict ?? null;
@@ -202,14 +202,11 @@ async function main() {
     if (isRevert(p)) continue;
     const comments = await github(`/repos/${repo}/issues/${n}/comments`, token);
     const reviews = await github(`/repos/${repo}/pulls/${n}/reviews`, token);
-    const events = await github(`/repos/${repo}/issues/${n}/events`, token);
     const commits = await github(`/repos/${repo}/pulls/${n}/commits`, token);
     const approved = Boolean(
       approval({
         head: p.head.sha,
         reviews,
-        labels: p.labels.map((l) => l.name),
-        labelEvents: events,
         approvers,
       }),
     );
