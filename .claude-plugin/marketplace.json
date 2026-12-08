@@ -81,6 +81,47 @@
       "category": "optional"
     },
     {
+      "name": "expo",
+      "source": {
+        "source": "git-subdir",
+        "url": "expo/skills",
+        "path": "plugins/expo",
+        "sha": "d7589dd9875ad491421babcd1cc530a330cee9d4"
+      },
+      "description": "Stack plugin, enable per project with Expo. Expo's official skills: EAS Update and Build, upgrades, Expo Router, native UI, app stores; and Expo's MCP server.",
+      "homepage": "https://github.com/expo/skills",
+      "license": "MIT",
+      "category": "stack"
+    },
+    {
+      "name": "supabase",
+      "source": {
+        "source": "git-subdir",
+        "url": "supabase/agent-skills",
+        "path": "skills",
+        "sha": "c9be0e931b7930f7d02126d04774d904c381e7d7"
+      },
+      "description": "Stack plugin, enable per project with Supabase. Supabase's official skill, including the security traps: SECURITY DEFINER functions and PUBLIC grants, user_metadata in auth checks.",
+      "homepage": "https://github.com/supabase/agent-skills",
+      "license": "MIT",
+      "category": "stack",
+      "skills": ["./supabase"]
+    },
+    {
+      "name": "postgres-best-practices",
+      "source": {
+        "source": "git-subdir",
+        "url": "supabase/agent-skills",
+        "path": "skills",
+        "sha": "c9be0e931b7930f7d02126d04774d904c381e7d7"
+      },
+      "description": "Stack plugin, enable per project with Postgres. Supabase's Postgres performance and schema guide.",
+      "homepage": "https://github.com/supabase/agent-skills",
+      "license": "MIT",
+      "category": "stack",
+      "skills": ["./supabase-postgres-best-practices"]
+    },
+    {
       "name": "react-best-practices",
       "source": {
         "source": "git-subdir",

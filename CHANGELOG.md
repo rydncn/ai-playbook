@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards, and skip any step marked **Undone**: a later entry reversed it. An entry that reverses an earlier step marks that step where it is.
 
+## 2026-12-08 · documents that match what ships
+
+The rest of the outside review's findings:
+
+- **[VERIFICATION.md](VERIFICATION.md#4-gates) says what the CI template ships,** what it has switched off until the project needs it, and what a project adds from the gate checklist. It listed mutation testing, random-order tests, migrations on an empty database, the privilege check and accessibility checks as if every project's CI ran them; the template runs none of them.
+- **The Expo and Supabase stack plugins are pinned** ([setup](docs/setup.md#stack-plugins)). They were added from their own marketplaces with no pin, while the same page said every third party is pinned. They are now listed in this marketplace with a commit, like the Vercel and Callstack entries, and the table of what each plugin runs includes Expo's MCP server.
+- **The shell-edit check handles every file name, and lints in one run** ([`after-edit.mjs`](templates/hooks/after-edit.mjs)). It skipped names git quotes (non-ASCII, some spaces), and ran ESLint once per file inside a 60-second limit. Tested.
+- Smaller fixes: the `pre-push` header no longer suggests a `prepare` script, which the playbook's `.npmrc` stops; "Three levels" has four rows and is now "Four levels"; rule 17's link follows Anthropic's renamed heading; and the third trial's entry below links to the write-up in the commit that still had it.
+
+**Existing projects:** copy `after-edit.mjs` and `pre-push` to `.claude/hooks/`. If `.claude/settings.json` enables `expo@expo-plugins`, `supabase@supabase-agent-skills` or `postgres-best-practices@supabase-agent-skills`, enable the same names `@ai-playbook` instead, remove the two `extraKnownMarketplaces` entries, and change any cloud setup script the same way.
+
 ## 2026-12-08 · v1.4.0: checks that cover what they claim
 
 From the same outside review as the review gate fix: three checks covered less than the playbook said they did, and nothing told a project its copies were old.
@@ -304,7 +315,7 @@ Checked against the [Claude Code best practices](https://code.claude.com/docs/en
 
 ## 2026-11-12 · after `dfc984a`: what the third trial taught
 
-The third trial was the first controlled one: the same brief built under the playbook and by plain Claude Code, then a blind review. The playbook build scored 15 of 20 against 13 and avoided the worst defect (silently storing a payment as income), at about five times the working time, and was harder for a new user to pick up. VERIFICATION.md has the detail and how to run a trial fairly.
+The third trial was the first controlled one: the same brief built under the playbook and by plain Claude Code, then a blind review. The playbook build scored 15 of 20 against 13 and avoided the worst defect (silently storing a payment as income), at about five times the working time, and was harder for a new user to pick up. The detail, and how to run a trial fairly, were in [VERIFICATION.md at the time](https://github.com/rydncn/ai-playbook/blob/6d6268b15ae226af11e64e112369dce83a840d80/VERIFICATION.md#8-what-the-trials-found); the 2026-11-15 entry removed them from the current documents.
 
 - **A fifth review question,** in [`templates/REVIEW.md`](templates/REVIEW.md), the review workflow and the design template: what does the caller learn when it only partly works? Both builds exited 0 on a partial import.
 - **The brief's inputs are fixtures** ([rule 16](rules/16-acceptance-tests-are-isolated-and-real.md), the design template, the review brief): read as given, never edited so a test passes. The playbook build edited its copy of a sample it couldn't parse.

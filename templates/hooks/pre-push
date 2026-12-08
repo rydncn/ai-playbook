@@ -5,8 +5,10 @@
 # and anyone who skips them.
 #
 # Install by copying to .claude/hooks/pre-push, next to the Claude Code hooks,
-# and adding a package.json script that points git at that folder on install:
-#   "prepare": "git config core.hooksPath .claude/hooks || true"
+# and pointing git at that folder once per clone, with a package.json script:
+#   "hooks:install": "git config core.hooksPath .claude/hooks"
+# Not a "prepare" script: the playbook's .npmrc sets ignore-scripts=true,
+# which stops it. The session-start hook says when git won't run this one.
 #
 # CI still runs the same checks. This hook saves a round trip; it isn't the
 # gate, because `git push --no-verify` skips it.

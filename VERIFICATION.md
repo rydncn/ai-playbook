@@ -63,16 +63,24 @@ The stop hook only warns while background agents are running, since the tree hol
 
 Gates are checks that run without anyone having to remember them. The first run inside the agent's loop, through Claude Code hooks ([templates](templates/hooks)): each edited file is formatted and linted as soon as it changes, and before the agent finishes a turn that changed or committed files, the type check and the tests for changed files run. If they fail, the agent is sent back to fix them, or to say plainly that it couldn't. Problems are caught while the agent still has the context to fix them, rather than in CI after it has moved on.
 
-On every project, CI then runs on every change:
+CI then runs on every change. The [CI template](templates/ci.yml) ships these jobs:
 
-- type checking, linting and unused-code checks, with the framework's own lint rules as errors and a [ratchet](templates/lint-ratchet) holding any backlog;
+- type checking and linting, with the npm supply-chain settings checked;
 - unit tests, run once rather than in watch mode;
-- acceptance tests against real services, in random order and in parallel;
-- mutation testing on the files the change touches, so tests that cannot fail are found;
-- a secrets scan of the full history and a dependency audit;
+- end-to-end tests of the main journeys, and a check that every acceptance criterion of the slice has a passing test that names it;
+- a dependency audit, registry signatures and lockfile integrity, a secrets scan of the full history, a lint of the workflows themselves, and a flag on any change to agent configuration.
+
+These are in the template but switched off until the project has what they need:
+
 - rule checks for anything in `CLAUDE.md` a script can catch ([template](templates/rule-check));
+- a [ratchet](templates/lint-ratchet) holding any lint backlog, so the framework's own lint rules can be errors from day one.
+
+And these a project adds from the [gate checklist](templates/GATES.md) as it grows, because they depend on its stack:
+
+- unused-code checks;
+- acceptance tests against real services, in random order and in parallel;
+- mutation testing on the changed files in the core, so tests that cannot fail are found;
 - where there is a database, every migration applied to an empty database, then a check of the privileges that actually result ([rule 2](rules/02-verify-database-privileges-directly.md));
-- end-to-end tests of the main journeys;
 - accessibility checks in every theme and mode the product supports, including interactive states such as hover, which automated checkers miss at rest ([rule 8](rules/08-check-interactive-states.md)).
 
 Before a release:
