@@ -8,6 +8,8 @@ import {
   checkRepository,
   hookFiles,
   links,
+  newestRelease,
+  wrongRelease,
   reviewQuestionCount,
   slug,
   wrongHookCounts,
@@ -83,6 +85,21 @@ test("a stale hook count is a problem", () => {
   assert.deepEqual(wrongHookCounts("a.md", "Copy all four into", 3), [
     'a.md: says "Copy all four", but templates/hooks has three files to copy',
   ]);
+});
+
+test("the newest release is the first versioned changelog heading", () => {
+  const log =
+    "# Changelog\n\n## 2026-12-09 · an unversioned entry\n\n## 2026-12-08 · v1.3.0: x\n\n## 2026-11-26 · v1.2.0: y\n";
+  assert.equal(newestRelease(log), "1.3.0");
+  assert.equal(newestRelease("# Changelog\n"), null);
+});
+
+test("a plugin release that isn't the newest changelog version is a problem", () => {
+  const log = "## 2026-12-08 · v1.3.0: x\n";
+  const hook = (v) => `export const RELEASE = "${v}";\n`;
+  assert.deepEqual(wrongRelease(log, hook("1.3.0")), []);
+  assert.match(wrongRelease(log, hook("1.2.0"))[0], /1\.2\.0.*1\.3\.0/);
+  assert.match(wrongRelease(log, "nothing here")[0], /RELEASE/);
 });
 
 test("this repository's documents agree", () => {

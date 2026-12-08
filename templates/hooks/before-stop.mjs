@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Stop hook: before Claude finishes a turn in which it changed files, run the
-// fast checks. If one fails, Claude is sent back to fix it, or to tell the
+// fast checks. A turn that committed its changes counts too: the tree is
+// clean, but HEAD has moved since the last check. If one fails, Claude is sent back to fix it, or to tell the
 // user plainly that it couldn't, rather than reporting the work as done.
 //
 // The checks come from .claude/playbook.json's commands, or the older
@@ -68,7 +69,19 @@ export function beforeStop(
   if (!existsSync(path.join(projectDir, ".git"))) return null;
 
   const status = exec("git", ["status", "--porcelain"], projectDir);
-  if (status.status !== 0 || status.output.trim() === "") return null;
+  if (status.status !== 0) return null;
+  const clean = status.output.trim() === "";
+  const head = exec("git", ["rev-parse", "HEAD"], projectDir);
+  const headSha = head.status === 0 ? head.output.trim() : "";
+  if (clean && !headSha) return null;
+  const stateFile = path.join(projectDir, ".git", "playbook-stop-state");
+  // A clean tree with nothing recorded is where the session started: note
+  // HEAD, so a commit from here on is checked, and check nothing now.
+  if (clean && !readState(stateFile)) {
+    const state = treeState(projectDir, status.output, headSha, exec);
+    if (state) saveState(stateFile, state);
+    return null;
+  }
 
   const running = agentsRunning(input);
   if (running.length > 0) {
@@ -83,8 +96,7 @@ export function beforeStop(
   // checked on every turn. Skip when the tree is exactly as it was at the
   // last run: after a pass, quietly; after a send-back, with a one-line
   // reminder, since the same failure on the same tree needs no second one.
-  const state = treeState(projectDir, status.output, exec);
-  const stateFile = path.join(projectDir, ".git", "playbook-stop-state");
+  const state = treeState(projectDir, status.output, headSha, exec);
   const last = state ? readState(stateFile) : null;
   if (last?.tree === state) {
     if (!last.failing) return null;
@@ -140,11 +152,12 @@ function runChecks(projectDir, exec, checks) {
 }
 
 /**
- * A fingerprint of the working tree: what git reports as changed, the diff
- * itself, and each untracked file's size and modification time. Null when
+ * A fingerprint of the working tree: the commit it's on, what git reports as
+ * changed, the diff itself, and each untracked file's size and modification
+ * time. Null when
  * git can't say, so nothing is skipped.
  */
-function treeState(projectDir, porcelain, exec) {
+function treeState(projectDir, porcelain, headSha, exec) {
   const unstaged = exec("git", ["diff", "--no-ext-diff"], projectDir);
   const staged = exec("git", ["diff", "--cached", "--no-ext-diff"], projectDir);
   const untracked = exec(
@@ -154,6 +167,7 @@ function treeState(projectDir, porcelain, exec) {
   );
   if ([unstaged, staged, untracked].some((r) => r.status !== 0)) return null;
   const hash = createHash("sha256")
+    .update(`${headSha}\n`)
     .update(porcelain)
     .update(unstaged.output)
     .update(staged.output);

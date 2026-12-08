@@ -5,11 +5,12 @@
 // setup skill said to copy four hooks when there were six, and VERIFICATION.md
 // named four review questions after REVIEW.md had five.
 //
-// It checks three things:
+// It checks four things:
 // - every relative Markdown link points at a file that exists, and every
 //   #anchor at a heading in it;
 // - every "<number> questions" matches the count in templates/REVIEW.md;
-// - every "Copy all <number> files" matches the files in templates/hooks.
+// - every "Copy all <number> files" matches the files in templates/hooks;
+// - the playbook plugin's RELEASE is the changelog's newest version.
 //
 // The CHANGELOG is history, so it is checked for links only. Exits 1 with one
 // line per problem.
@@ -172,6 +173,30 @@ function markdownFiles(dir) {
   return out;
 }
 
+/** The newest version in the changelog: its first "· vX.Y.Z" heading. */
+export function newestRelease(changelog) {
+  const m = /^## .*· v(\d+\.\d+\.\d+)/m.exec(changelog);
+  return m ? m[1] : null;
+}
+
+/**
+ * Whether the playbook plugin's RELEASE, which tells projects they're
+ * behind, is the newest version in the changelog.
+ */
+export function wrongRelease(changelog, hookSource) {
+  const newest = newestRelease(changelog);
+  const m = /export const RELEASE = "([^"]+)"/.exec(hookSource);
+  if (!m)
+    return [`${RELEASE_FILE}: found no RELEASE to compare with CHANGELOG.md`];
+  if (newest && m[1] !== newest)
+    return [
+      `${RELEASE_FILE}: RELEASE is ${m[1]}, but CHANGELOG.md's newest version is ${newest}`,
+    ];
+  return [];
+}
+
+const RELEASE_FILE = "plugins/playbook/hooks/behind.mjs";
+
 export function checkRepository(root) {
   const rel = (p) => path.relative(root, p);
   const read = (p) => readFileSync(path.join(root, p), "utf8");
@@ -191,6 +216,7 @@ export function checkRepository(root) {
     problems.push(...wrongQuestionCounts(file, text, questions));
     problems.push(...wrongHookCounts(file, text, hooks));
   }
+  problems.push(...wrongRelease(read("CHANGELOG.md"), read(RELEASE_FILE)));
   return problems;
 }
 

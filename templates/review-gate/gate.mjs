@@ -28,23 +28,47 @@ import { fileURLToPath } from "node:url";
 /** "Approved <sha>" in a review's text: the commit the person read. */
 export const APPROVAL_TEXT = /\bapproved?\s+([0-9a-f]{7,40})\b/gi;
 
-/** The one-way paths used when the base branch has no list of its own. */
+/**
+ * The one-way paths used when the base branch has no list of its own: the
+ * one-way-paths template without its examples. A test keeps them the same.
+ */
 export const DEFAULT_ONE_WAY = [
-  ".claude/**",
+  ".claude",
   ".mcp.json",
   "**/CLAUDE.md",
   "**/AGENTS.md",
-  ".github/**",
-  ".devcontainer/**",
-  "**/migrations/**",
+  ".github",
+  ".devcontainer",
+  "scripts/review-gate.mjs",
+  "scripts/review-outcomes.mjs",
+  "scripts/check-*.mjs",
+  "scripts/check-*.js",
+  "scripts/claim.mjs",
+  "scripts/publish-check.mjs",
+  "scripts/audit.mjs",
+  "scripts/audit-allowlist.json",
+  "scripts/rules.json",
+  "eslint-baseline.json",
+  ".gitleaksignore",
+  "**/eslint.config.*",
+  "**/.eslintrc*",
+  "**/playwright.config.*",
+  "**/vitest.config.*",
+  "**/vitest.workspace.*",
+  "**/jest.config.*",
+  "**/conftest.py",
+  "pytest.ini",
+  ".npmrc",
   "package.json",
   "package-lock.json",
+  "pnpm-lock.yaml",
+  "yarn.lock",
   "go.mod",
   "go.sum",
   "pyproject.toml",
   "uv.lock",
-  "Dockerfile",
   "**/Dockerfile",
+  "**/migrations",
 ];
 
 /** A glob (`**`, `*`, `?`) as a regular expression over a repository path. */

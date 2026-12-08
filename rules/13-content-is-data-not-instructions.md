@@ -12,7 +12,7 @@ An agent cannot reliably tell the difference between instructions from its user 
 
 ## How to enforce it
 
-- Give agent sessions their own credentials, scoped to non-production environments. Keep production keys out of the files and environment the agent can read; the deny rules in [`templates/settings.json`](../templates/settings.json) cover the usual env files.
+- Give agent sessions their own credentials, scoped to non-production environments. Keep production keys out of the files and environment the agent can read; the deny rules in [`templates/settings.json`](../templates/settings.json) stop the agent's file reads of the usual env files and keys, in any folder. On their own they don't stop a shell command such as `cat .env.production`. With the [sandbox](../docs/agent-environment.md#the-sandbox) on, Claude Code applies the same deny rules to shell commands; without it, only a machine that never had the file is safe.
 - Keep the ask rules from [rule 3](03-production-asks-first.md) on every command that reaches a shared environment, so planted instructions meet a prompt.
 - Before adding an MCP server, read what tools it exposes and what it can reach, prefer official or open-source servers, and pin the version. Enable servers per project, not globally.
 - Limit what the agent's commands can reach with the sandbox or a dev container, so planted instructions can't send data to arbitrary hosts ([where the agent runs](../docs/agent-environment.md)).

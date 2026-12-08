@@ -1,0 +1,16 @@
+{
+  "description": "Says at session start when the project's copied playbook files are older than the installed playbook.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/behind.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

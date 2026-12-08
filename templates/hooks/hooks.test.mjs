@@ -268,6 +268,42 @@ test("before-stop does nothing when no files changed", () => {
   assert.equal(calls.filter((c) => c[0] === "npm").length, 0);
 });
 
+test("before-stop checks a turn that committed its changes, once HEAD has moved", () => {
+  const dir = project({ scripts: { typecheck: "tsc" } });
+  const results = {
+    "git status --porcelain": { status: 0, output: "" },
+    "git rev-parse HEAD": { status: 0, output: "1111111\n" },
+    typecheck: { status: 2, output: "src/a.ts(1,1): error TS2322" },
+  };
+  const { calls, exec } = recorder(results);
+  const npmRuns = () => calls.filter((c) => c[0] === "npm").length;
+  // The first stop on a clean tree records where HEAD is, and checks nothing.
+  assert.equal(beforeStop({}, { projectDir: dir, exec }), null);
+  assert.equal(npmRuns(), 0);
+  // Claude commits a type error: the tree is clean again, but HEAD moved.
+  results["git rev-parse HEAD"] = { status: 0, output: "2222222\n" };
+  const result = beforeStop({}, { projectDir: dir, exec });
+  assert.equal(result?.decision, "block");
+  assert.match(result.reason, /TS2322/);
+  assert.equal(npmRuns(), 1);
+});
+
+test("before-stop doesn't check a clean tree twice at the same HEAD", () => {
+  const dir = project({ scripts: { typecheck: "tsc" } });
+  const results = {
+    "git status --porcelain": { status: 0, output: "" },
+    "git rev-parse HEAD": { status: 0, output: "1111111\n" },
+  };
+  const { calls, exec } = recorder(results);
+  const npmRuns = () => calls.filter((c) => c[0] === "npm").length;
+  beforeStop({}, { projectDir: dir, exec });
+  results["git rev-parse HEAD"] = { status: 0, output: "2222222\n" };
+  assert.equal(beforeStop({}, { projectDir: dir, exec }), null);
+  assert.equal(npmRuns(), 1);
+  assert.equal(beforeStop({}, { projectDir: dir, exec }), null);
+  assert.equal(npmRuns(), 1, "nothing new since the passing run");
+});
+
 test("before-stop lets Claude stop on the second attempt, so it can't loop", () => {
   const dir = project({ scripts: { typecheck: "tsc" } });
   const { calls, exec } = recorder({

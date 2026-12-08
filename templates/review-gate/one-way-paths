@@ -2,8 +2,9 @@
 # branch: a change to any file matching a line here needs a person to approve
 # the commit before it merges, whatever the reviewer says. One glob per line
 # (** for any folders, * within one); a folder name covers what's inside it.
-# Without this file the gate uses the defaults in gate.mjs, which are the
-# same list without the last group.
+# Without this file the gate uses the defaults in gate.mjs, and the runner's
+# publish check those in publish-check.mjs: both are this list without the
+# last group, and a test keeps the three the same.
 
 # Agent configuration (rule 18) and CI
 .claude/
@@ -13,23 +14,37 @@
 .github/
 .devcontainer/
 
-# The checks a pull request could otherwise loosen for itself
+# The checks a pull request could otherwise loosen for itself, and what
+# they read
 scripts/review-gate.mjs
-scripts/check-criteria.mjs
-scripts/check-ticket.mjs
+scripts/review-outcomes.mjs
+scripts/check-*.mjs
+scripts/check-*.js
 scripts/claim.mjs
 scripts/publish-check.mjs
+scripts/audit.mjs
+scripts/audit-allowlist.json
+scripts/rules.json
+eslint-baseline.json
+.gitleaksignore
 
-# Test runner configuration: a change here can quietly leave tests out
+# Lint and test runner configuration: a change here can quietly leave code
+# or tests out
+**/eslint.config.*
+**/.eslintrc*
 **/playwright.config.*
 **/vitest.config.*
+**/vitest.workspace.*
 **/jest.config.*
 **/conftest.py
 pytest.ini
 
 # Dependencies and how the software is built
+.npmrc
 package.json
 package-lock.json
+pnpm-lock.yaml
+yarn.lock
 go.mod
 go.sum
 pyproject.toml

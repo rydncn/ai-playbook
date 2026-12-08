@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards, and skip any step marked **Undone**: a later entry reversed it. An entry that reverses an earlier step marks that step where it is.
 
+## 2026-12-08 · v1.4.0: checks that cover what they claim
+
+From the same outside review as the review gate fix: three checks covered less than the playbook said they did, and nothing told a project its copies were old.
+
+- **The Stop hook checks a turn that committed** ([hooks](templates/hooks)). It ran only when `git status` showed changes, so a turn that committed its work, as the playbook asks, was never checked. It now also runs when HEAD has moved since its last check. `testChanged` compares with the main branch (`vitest run --changed origin/main`, `jest --changedSince=origin/main`), since a plain `--changed` finds nothing after a commit. Tested.
+- **The secret-file deny rules cover any folder,** and `.env.production`, `.env.staging`, `*.pem` and `*.key` ([settings template](templates/settings.json)). [Rule 13](rules/13-content-is-data-not-instructions.md) now says the rules stop shell reads only with the sandbox on.
+- **One list of one-way paths** ([`one-way-paths`](templates/review-gate/one-way-paths)). The gate's defaults, the runner's and the template had drifted, and none covered the rule checks, the lint ratchet, the audit allowlist, the ESLint configuration, `.gitleaksignore`, `.npmrc` or other lockfiles. They are now one list, with a test that keeps the three the same, and the runner refuses every check script, `.js` ones included. Tested.
+- **The playbook plugin says when a project is behind** ([plugin](plugins/playbook)). At session start, it compares the project's `"playbook"` release with its own and, when older, tells Claude to say so and where to start reading here. Tested.
+
+**Existing projects:** copy `before-stop.mjs` to `.claude/hooks/`, and change `testChanged` in `.claude/playbook.json` to compare with `origin/main`. Take the deny rules from the settings template. Replace `.github/one-way-paths` with the template, keeping your own group at the end, and copy `gate.mjs` and, if you run it, `publish-check.mjs`. Then set `"playbook"` to `1.4.0`.
+
 ## 2026-12-08 · the review gate's approval names the commit
 
 An outside review of the playbook found that the review gate, the one control every unattended run relies on, could be passed by the agent it guards:
