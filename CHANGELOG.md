@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards, and skip any step marked **Undone**: a later entry reversed it. An entry that reverses an earlier step marks that step where it is.
 
+## 2026-12-09 · the ablation trial's brief, and the core first
+
+- **The [ablation trial](docs/trials/ablation.md) is ready to run.** Its [brief](docs/trials/brief/BRIEF.md) is an API for a tool library in two parts, with a spreadsheet export to import as given, both earlier gaps (two approvals at once, one member's rating against the average), and three one-way doors in part 2: a migration over part 1's data, coordinators who can suspend accounts, and account deletion. The rubric is sealed outside the repository, so no arm can read it, with its SHA-256 recorded in the trial; it scores out of 20, as the third trial did, from checks made over HTTP alone. The trial also now says how questions are answered and what the effort log holds.
+- **The README leads with the core:** the rules, the review brief, the design template, CI, permissions and hooks, which were in place for the one controlled trial. The review gate, tickets, the criteria check and the slice runner, all added since, are listed as optional and not yet measured.
+- **New layers wait for the trial:** no new hooks, workflows, templates or plugins until it runs. Fixes and rule lessons still go in.
+- **[Rule 10](rules/10-keep-always-loaded-context-small.md) has an exception:** Superpowers' skills keep their capitalised emphasis until the trial's B against C arms say whether the plugins earn their place.
+- **A fix:** the document check dropped a heading's inline code from its anchor, so a correct link to a changelog heading with a commit in it failed. GitHub keeps the code's text; the check now does too. Tested, seen failing first.
+
+**Existing projects:** nothing required.
+
 ## 2026-12-08 · checks for a public repository
 
 Two projects made public found Claude Code session links in most of their commits and pull request descriptions, because cloud sessions add them by default, and an instruction in `CLAUDE.md` didn't stop them coming back. Both projects added checks; the playbook now has them as templates and runs them on itself.

@@ -1,6 +1,6 @@
 # The ablation trial
 
-**Status:** designed, not run · **Waits for:** the consolidation PRs merged, and a brief
+**Status:** ready to run · **Brief:** [brief/BRIEF.md](brief/BRIEF.md) · **Rubric:** sealed, SHA-256 `09b03a1e04a5661f8d1b2185b3b31a76692e72ef97cb47d9d1de8e3ff55a1836`
 
 This trial takes the playbook apart, so each layer keeps its place only by showing an effect worth its cost. It also tries the parts a software factory would stand on: the review gate, agent-ready tickets and an unattended run.
 
@@ -41,7 +41,34 @@ If C's two runs differ by more than the bars below (one must-fix, two rubric poi
 
 ## The brief
 
-A web API with accounts, so the two earlier gaps get tested: an existing kind of escape (one account against a shared result, two requests at once) and a server the playbook's API rules cover. It should be about 15 acceptance criteria's worth of work, with at least two one-way doors (a migration, an auth change), and sample inputs handed over as given. Write it, and the rubric, before any arm starts.
+[`brief/BRIEF.md`](brief/BRIEF.md) and its fixture, [`brief/fixtures/catalogue.csv`](brief/fixtures/catalogue.csv): an API for a neighbourhood tool library, with accounts, loans and ratings, built in two parts. Each arm's repository starts with that folder's contents, byte for byte, as `BRIEF.md` and `fixtures/`, plus only what its arm gets: no other file from this folder, and nothing that mentions the trial. It covers what the [brief's requirements](#what-the-brief-had-to-cover) asked for:
+
+- **Fifteen criteria's worth,** counted by the rubric as C1 to C15, so "per criterion" divides by the same list in every arm.
+- **The two earlier gaps.** One account against a shared result: a member's rating counts once however often or however fast they send it. Two at once: a tool is never approved for two overlapping loans, however the approvals arrive.
+- **Three one-way doors in part 2:** a migration that turns part 1's categories into tags on a database that already holds data, an auth change (coordinators, and suspension that ends sessions at once), and account deletion.
+- **A sample input as given:** the catalogue is a spreadsheet export with a byte-order mark, Windows line endings, a quoted field over two lines, an escaped quote, a blank line, and no newline at the end. Three of its rows are invalid, for three different reasons.
+- **The rest of the review questions:** a flood (sign-in lockout, import limits), another parser (the CSV), and what the caller learns (the import names each row it refused, by line).
+
+The stack is fixed (TypeScript, Node.js 24, PostgreSQL 17) so every build runs under one harness; the brief says nothing about tests, review or process.
+
+### What the brief had to cover
+
+A web API with accounts, so the two earlier gaps get tested: an existing kind of escape (one account against a shared result, two requests at once) and a server the playbook's API rules cover. About 15 acceptance criteria's worth of work, with at least two one-way doors (a migration, an auth change), and sample inputs handed over as given. Written, with the rubric, before any arm starts.
+
+## The rubric, sealed
+
+The rubric turns each criterion into checks made over HTTP alone, and adds twelve hostile probes, a usability test from the README alone, four engineering checks, how to tag must-fix escapes, and the twelve regressions to plant afterwards. It scores out of 20, as the third trial did.
+
+It lives outside this repository, in the owner's private project files, because every arm could read a public file, and an arm that had seen the probes would be measuring the rubric, not the playbook. The SHA-256 above is of that file as sealed, so the write-up can show it wasn't changed after any build was seen. A fault found in it later is fixed in a dated note at its end, applied to every arm alike, and named in the write-up. It's published with the results.
+
+Before any arm finishes, the rubric's checks become one harness script, kept with it, seen to fail against no server, and then run unchanged on every build.
+
+## Running it
+
+- **Questions.** The owner answers from the brief alone: if the brief answers it, quote the line; if it doesn't, "Your choice; say what you chose in the README." The same question from two arms gets the same answer. Every question and answer goes in the effort log.
+- **The effort log,** one row per working stretch, in every arm: arm and run, session, start and end time, what the agent was doing (design, build, review, fix, waiting), the person's minutes and what they did, and any question asked. Tokens and cost are added at the end from the transcripts.
+- **Part 1, then part 2.** Each arm tags `part-1` before starting part 2, as the brief asks; the upgrade check runs from that tag.
+- **Order.** Start the arms in a random order, and don't start the blind review until every build, including C's second run, is done.
 
 ## Measures
 

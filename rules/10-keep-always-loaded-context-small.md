@@ -19,3 +19,7 @@ Emphasis and patches for older models cost work without improving it. Earlier mo
 - `/playbook:init-project` flags emphasis when it audits a project.
 
 Use [`templates/CLAUDE.template.md`](../templates/CLAUDE.template.md). When splitting an existing file, move sections word for word and check with a script that every line still exists somewhere.
+
+## Exceptions
+
+- **Superpowers' own skills** keep their capitalised emphasis: `using-superpowers` opens with `EXTREMELY-IMPORTANT` and "YOU MUST", and the test-driven development and verification skills each have an "Iron Law". The rule covers the files a project writes; a third-party plugin is taken as its authors ship it, at a pinned commit, and a fork to remove the emphasis would have to be kept in step. Whether the plugins earn their cost, emphasis included, is what the [ablation trial's](../docs/trials/ablation.md) B against C arms decide. Until then, leave a prompt audit's findings about them alone; `/playbook:init-project` audits only the project's own files, which still follow the rule.
