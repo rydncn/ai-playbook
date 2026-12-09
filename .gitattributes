@@ -1,1 +1,5 @@
 * text=auto eol=lf
+
+# The trial fixture is a spreadsheet export, read byte for byte: keep its
+# byte-order mark and Windows line endings.
+docs/trials/brief/fixtures/** -text

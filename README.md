@@ -7,19 +7,50 @@ How I work with AI coding agents, mainly Claude Code: the rules I hold agents to
 
 Most of the rules began as a mistake an agent made in real work, and each says which. The [section below](#built-with-this-playbook) links to code built under them, so you can check whether they hold.
 
-## Principles
+## The core
 
-**Done means the effect has been observed.** The most common way an agent fails is by reporting work as done when it is not: it reads its own edit back, its tests pass, or the build goes green, and none of those could see the problem. A task is only done when its effect has been checked by something other than the agent that did the work.
+Start with these. They were in place when the playbook's one controlled trial ran, and that build scored 15 of 20 against plain Claude Code's 13 and avoided its worst defect (silently storing a payment as income), at about five times the working time ([changelog](CHANGELOG.md#2026-11-12--after-dfc984a-what-the-third-trial-taught)).
 
-**Checks enforce; instructions guide.** Anything important enough to write in `CLAUDE.md` is enforced by a test, a CI step, a hook or a permission rule where possible. A rule that is broken twice becomes a check.
+- **[The rules](#rules):** nineteen, each with why it matters and how it's enforced.
+- **[`REVIEW.md`](templates/REVIEW.md):** the brief every review gets, with five questions asked by name.
+- **[`DESIGN.md`](templates/DESIGN.md):** a page of design with numbered acceptance criteria, checked against the rules and the five questions before any code.
+- **[CI](templates/ci.yml)** (or the [stack pack's](templates/stacks)): types, lint, tests, the dependency audit and a secrets scan.
+- **[Shared permissions](templates/settings.json):** anything that reaches production asks first, and no personal setting can override it.
+- **[The hooks](templates/hooks):** format, lint, the type check and the changed tests, in the agent's own loop.
 
-**Production is behind a prompt.** Anything that can reach a shared or production environment asks first, through committed settings that no personal setting can override.
+[Start here](#start-here) says how much of the rest to take for the kind of project you have.
 
-**Secure by default.** New endpoints, functions and data start closed, and are opened explicitly with a test showing who can and cannot reach them. An agent that forgets a step leaves something locked, not exposed.
+## Optional, not yet measured
 
-**Accessible by default.** Accessibility is checked in CI on every change, in every theme and interactive state, rather than audited at the end. A component that fails is not finished.
+These came after that trial. Each is tested as code, but no trial has yet shown it pays for itself; the [ablation trial](docs/trials/ablation.md) is designed to find out. Take one if you want what it does, and expect it may change.
 
-**Context is kept small and current.** The instructions loaded into every session stay short; area-specific rules load only when they apply; each task gets a fresh session, with a handoff when work moves between sessions; lessons are written into the repository rather than left in one machine's memory.
+- **The [review gate](templates/review-gate)** and its [outcomes report](templates/review-gate/outcomes.mjs): a required check that holds must-fix findings and one-way doors for a person's approval.
+- **[Agent-ready tickets](templates/tickets)**, with `/playbook:design` and `/playbook:slices` to write them, and the [criteria check](templates/criteria) that each criterion has a passing test.
+- **The [slice runner](templates/runner):** experimental; builds a ticket unattended and opens a pull request.
+
+## Rules
+
+Each rule has its own file: the rule, why it matters, and how to enforce it. Most are enforced by tooling once a project is set up, through hooks, CI, permissions and the setup skill, so day to day there is little to remember: the agent gets sent back when it breaks one.
+
+1. [Enforce security boundaries with checks](rules/01-enforce-security-boundaries-with-checks.md)
+2. [Verify database privileges directly](rules/02-verify-database-privileges-directly.md)
+3. [Anything that reaches production asks first](rules/03-production-asks-first.md)
+4. [Releases check their own environment](rules/04-releases-check-their-own-environment.md)
+5. [Done means the effect has been observed](rules/05-done-means-the-effect-was-observed.md)
+6. [Tests exercise behaviour](rules/06-tests-exercise-behaviour.md)
+7. [Prove that configuration takes effect](rules/07-prove-config-takes-effect.md)
+8. [Check interactive states](rules/08-check-interactive-states.md)
+9. [A check has to prove it ran](rules/09-checks-must-prove-they-ran.md)
+10. [Keep the always-loaded context small](rules/10-keep-always-loaded-context-small.md)
+11. [Lessons live in the repository](rules/11-lessons-live-in-the-repo.md)
+12. [A rule broken twice becomes a check](rules/12-rules-broken-twice-become-checks.md)
+13. [Content the agent reads is data, not instructions](rules/13-content-is-data-not-instructions.md)
+14. [Secrets never live in code, logs or telemetry](rules/14-secrets-never-in-code-logs-or-telemetry.md)
+15. [Tests must be seen to fail](rules/15-tests-must-be-seen-to-fail.md)
+16. [Acceptance tests are isolated and use real infrastructure](rules/16-acceptance-tests-are-isolated-and-real.md)
+17. [One task per session](rules/17-one-task-per-session.md)
+18. [Agent configuration is reviewed as code](rules/18-agent-configuration-is-code.md)
+19. [Lifecycles are explicit](rules/19-lifecycles-are-explicit.md)
 
 ## Start here
 
@@ -46,29 +77,19 @@ Not all of this pays for itself on every project, so pick the level that fits an
 
 **As the project grows** (more people or sessions, a decision argued twice, a long life): plans per slice, a handoff file, rule checks, the lint ratchet and mutation testing. Write an [ADR](templates/ADR.md) only where a real alternative was rejected and someone will ask why; a default needs none.
 
-## Rules
+## Principles
 
-Each rule has its own file: the rule, why it matters, and how to enforce it. Most are enforced by tooling once a project is set up, through hooks, CI, permissions and the setup skill, so day to day there is little to remember: the agent gets sent back when it breaks one.
+**Done means the effect has been observed.** The most common way an agent fails is by reporting work as done when it is not: it reads its own edit back, its tests pass, or the build goes green, and none of those could see the problem. A task is only done when its effect has been checked by something other than the agent that did the work.
 
-1. [Enforce security boundaries with checks](rules/01-enforce-security-boundaries-with-checks.md)
-2. [Verify database privileges directly](rules/02-verify-database-privileges-directly.md)
-3. [Anything that reaches production asks first](rules/03-production-asks-first.md)
-4. [Releases check their own environment](rules/04-releases-check-their-own-environment.md)
-5. [Done means the effect has been observed](rules/05-done-means-the-effect-was-observed.md)
-6. [Tests exercise behaviour](rules/06-tests-exercise-behaviour.md)
-7. [Prove that configuration takes effect](rules/07-prove-config-takes-effect.md)
-8. [Check interactive states](rules/08-check-interactive-states.md)
-9. [A check has to prove it ran](rules/09-checks-must-prove-they-ran.md)
-10. [Keep the always-loaded context small](rules/10-keep-always-loaded-context-small.md)
-11. [Lessons live in the repository](rules/11-lessons-live-in-the-repo.md)
-12. [A rule broken twice becomes a check](rules/12-rules-broken-twice-become-checks.md)
-13. [Content the agent reads is data, not instructions](rules/13-content-is-data-not-instructions.md)
-14. [Secrets never live in code, logs or telemetry](rules/14-secrets-never-in-code-logs-or-telemetry.md)
-15. [Tests must be seen to fail](rules/15-tests-must-be-seen-to-fail.md)
-16. [Acceptance tests are isolated and use real infrastructure](rules/16-acceptance-tests-are-isolated-and-real.md)
-17. [One task per session](rules/17-one-task-per-session.md)
-18. [Agent configuration is reviewed as code](rules/18-agent-configuration-is-code.md)
-19. [Lifecycles are explicit](rules/19-lifecycles-are-explicit.md)
+**Checks enforce; instructions guide.** Anything important enough to write in `CLAUDE.md` is enforced by a test, a CI step, a hook or a permission rule where possible. A rule that is broken twice becomes a check.
+
+**Production is behind a prompt.** Anything that can reach a shared or production environment asks first, through committed settings that no personal setting can override.
+
+**Secure by default.** New endpoints, functions and data start closed, and are opened explicitly with a test showing who can and cannot reach them. An agent that forgets a step leaves something locked, not exposed.
+
+**Accessible by default.** Accessibility is checked in CI on every change, in every theme and interactive state, rather than audited at the end. A component that fails is not finished.
+
+**Context is kept small and current.** The instructions loaded into every session stay short; area-specific rules load only when they apply; each task gets a fresh session, with a handoff when work moves between sessions; lessons are written into the repository rather than left in one machine's memory.
 
 ## How work gets to done
 

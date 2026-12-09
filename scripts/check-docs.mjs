@@ -48,7 +48,8 @@ export function slug(heading) {
 export function anchors(markdown) {
   const seen = new Map();
   const out = new Set();
-  for (const line of withoutCode(markdown).split("\n")) {
+  // Only fenced blocks are skipped: GitHub keeps a heading's inline code text.
+  for (const line of withoutFences(markdown).split("\n")) {
     const m = /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line);
     if (!m) continue;
     const base = slug(m[1]);
@@ -59,11 +60,14 @@ export function anchors(markdown) {
   return out;
 }
 
+/** The text with fenced code blocks removed. */
+function withoutFences(markdown) {
+  return markdown.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "");
+}
+
 /** The text with fenced code blocks and inline code blanked out. */
 export function withoutCode(markdown) {
-  return markdown
-    .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "")
-    .replace(/`[^`\n]*`/g, "``");
+  return withoutFences(markdown).replace(/`[^`\n]*`/g, "``");
 }
 
 /** Relative links in a Markdown document: { target, anchor }. */

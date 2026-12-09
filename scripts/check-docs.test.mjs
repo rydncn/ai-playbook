@@ -25,6 +25,13 @@ test("headings become GitHub's anchors, with repeats numbered", () => {
   );
 });
 
+test("a heading's inline code stays in its anchor, as on GitHub", () => {
+  assert.deepEqual(
+    [...anchors("## 2026-11-12 · after `dfc984a`: what the trial taught\n")],
+    ["2026-11-12--after-dfc984a-what-the-trial-taught"],
+  );
+});
+
 test("only relative links are collected, outside code", () => {
   const md =
     "[a](rules/a.md) [b](https://x.example) [c](#here) `[d](d.md)`\n```\n[e](e.md)\n```\n";
