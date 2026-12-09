@@ -22,7 +22,14 @@ The work comes in two parts. Build part 1, tag the commit that finishes it `part
 
 ## The API
 
-JSON in and out, except the import, which takes CSV. Errors are JSON with a message a person can read. A signed-in request carries `Authorization: Bearer <token>`; anything other than signing up and signing in needs one, and a missing, unknown or revoked token gets 401. Dates are calendar dates (`2027-03-14`), in UTC. Ids are opaque strings. Lists take `limit` (default 20, at most 100) and return the next page's cursor, if there is one.
+JSON in and out, except the import, which takes CSV. Errors are JSON with a message a person can read. A signed-in request carries `Authorization: Bearer <token>`; anything other than signing up and signing in needs one, and a missing, unknown or revoked token gets 401. Dates are calendar dates (`2027-03-14`), in UTC. Ids are opaque strings. A list takes `limit` (default 20, at most 100) and `cursor`, and returns `{"items": [...], "nextCursor": "..."}`, with `nextCursor` null on the last page.
+
+The app team relies on these fields; add others if you like:
+
+- An account: `id`, `email`, `displayName`.
+- A sign-in: `token`.
+- A tool: `id`, `name`, `category`, `description`, `ownerName` (the owner's display name), `rating` (`{"average": 3.5, "count": 2}`, with `average` null when there are none) and `freeToday` (true or false). In part 2, `tags` replaces `category`.
+- A loan: `id`, `toolId`, `start`, `end`, `status`.
 
 Unless a section says otherwise: 404 for something that doesn't exist or that the caller can't see, 403 for something the caller can see but isn't allowed to change, 409 when the request conflicts with the current state, and 422 when the request itself is invalid.
 
@@ -38,7 +45,7 @@ Unless a section says otherwise: 404 for something that doesn't exist or that th
 
 ### Tools
 
-- `POST /tools` with `name`, `category` and an optional `description` lists a tool the caller owns (201). The category is one of `garden`, `kitchen`, `power-tools`, `hand-tools`, `camping` or `other`, matched ignoring case. A name is trimmed of surrounding spaces, has 1 to 100 characters, and is unique among the caller's own listed tools, ignoring case (409).
+- `POST /tools` with `name`, `category` and an optional `description` lists a tool the caller owns (201). The category is one of `garden`, `kitchen`, `power-tools`, `hand-tools`, `camping` or `other`, matched ignoring case and stored in lowercase. A name is trimmed of surrounding spaces, has 1 to 100 characters, and is unique among the caller's own listed tools, ignoring case (409).
 - `GET /tools` lists every listed tool, newest first, filtered by `category` and by `q`, which matches words in the name or description. Each tool shows its owner's display name, its rating (the average and the number of ratings) and whether it's free today.
 - `GET /tools/{id}` returns one tool, with the same fields.
 - `PATCH /tools/{id}` changes the name, category or description, and `DELETE /tools/{id}` delists the tool (204); only its owner can do either. A delisted tool no longer appears or can be borrowed, and its requested and approved loans end as declined. It can't be delisted while it's collected (409).
@@ -48,9 +55,9 @@ Unless a section says otherwise: 404 for something that doesn't exist or that th
 A member asks to borrow a tool for some dates, and the owner says yes or no.
 
 - `POST /tools/{id}/loans` with `start` and `end` asks to borrow it (201). The dates run from today or later, `end` is on or after `start`, and a loan lasts at most 14 days, both ends included. Nobody borrows their own tool (422).
-- A loan is `requested`, then `approved` or `declined` by the owner (`POST /loans/{id}/approve`, `/decline`). An approved loan is `collected` and then `returned`, both marked by the owner (`/collect`, `/return`). The borrower can cancel a loan that is requested or approved (`/cancel`), which makes it `cancelled`. Any other change gets 409, and a change by someone it isn't theirs to make gets 403.
+- A loan is `requested`, then `approved` or `declined` by the owner (`POST /loans/{id}/approve`, `/decline`). An approved loan is `collected` and then `returned`, both marked by the owner (`/collect`, `/return`). The borrower can cancel a loan that is requested or approved (`/cancel`), which makes it `cancelled`. Each of these returns the loan (200). Any other change gets 409, and a change by someone it isn't theirs to make gets 403.
 - A tool is never approved for two loans whose dates overlap, however the requests arrive (409 for the second).
-- `GET /loans?as=borrower` and `GET /loans?as=owner` list the caller's loans, newest first.
+- `GET /loans?as=borrower` and `GET /loans?as=owner` list the caller's loans, newest first, and `GET /loans/{id}` returns one to its borrower or the tool's owner.
 
 ### Ratings
 
@@ -59,7 +66,7 @@ A member asks to borrow a tool for some dates, and the owner says yes or no.
 
 ### Importing a catalogue
 
-`POST /tools/import`, with a CSV body like `fixtures/catalogue.csv`, lists the caller's tools from it.
+`POST /tools/import`, with a CSV body (`Content-Type: text/csv`) like `fixtures/catalogue.csv`, lists the caller's tools from it.
 
 - The first line names the columns: `name`, `category`, `description`. Each row is checked as `POST /tools` checks a tool, including against the caller's existing tools and the rows above it in the file. Blank lines are skipped.
 - Valid rows are listed and invalid ones aren't. The response (200) says how many were listed, and for each row that wasn't, the line of the file it starts on (the header is line 1) and why: `{"imported": 3, "rejected": [{"line": 5, "reason": "..."}]}`.

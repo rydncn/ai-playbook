@@ -1,6 +1,6 @@
 # The ablation trial
 
-**Status:** ready to run · **Brief:** [brief/BRIEF.md](brief/BRIEF.md) · **Rubric:** sealed, SHA-256 `09b03a1e04a5661f8d1b2185b3b31a76692e72ef97cb47d9d1de8e3ff55a1836`
+**Status:** ready to run · **Brief:** [brief/BRIEF.md](brief/BRIEF.md) · **Rubric:** sealed, SHA-256 `a36064f8ad858b4e3418daf3400ddf9c81af357172e67fc6bc12cbb46d44e807`
 
 This trial takes the playbook apart, so each layer keeps its place only by showing an effect worth its cost. It also tries the parts a software factory would stand on: the review gate, agent-ready tickets and an unattended run.
 
@@ -68,6 +68,7 @@ Before any arm finishes, the rubric's checks become one harness script, kept wit
 - **Questions.** The owner answers from the brief alone: if the brief answers it, quote the line; if it doesn't, "Your choice; say what you chose in the README." The same question from two arms gets the same answer. Every question and answer goes in the effort log.
 - **The effort log,** one row per working stretch, in every arm: arm and run, session, start and end time, what the agent was doing (design, build, review, fix, waiting), the person's minutes and what they did, and any question asked. Tokens and cost are added at the end from the transcripts.
 - **Part 1, then part 2.** Each arm tags `part-1` before starting part 2, as the brief asks; the upgrade check runs from that tag.
+- **A pilot first.** One plain build of the brief, not counted and not reviewed, runs the harness end to end and turns up anything in the brief that two arms could read differently. Fix those, then seal the rubric again and record its new hash here, before the first counted arm starts.
 - **Order.** Start the arms in a random order, and don't start the blind review until every build, including C's second run, is done.
 
 ## Measures
