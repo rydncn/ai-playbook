@@ -16,14 +16,14 @@ import {
 } from "./gate.mjs";
 
 const head = "a".repeat(40);
-const person = { login: "Ryan", type: "User" };
+const person = { login: "Alex", type: "User" };
 const bot = { login: "claude[bot]", type: "Bot" };
 const verdict = (v) =>
   JSON.stringify({ must_fix: 0, should_fix: 0, door: "two-way", ...v });
 const base = {
   files: ["src/app.ts"],
   globs: DEFAULT_ONE_WAY,
-  approvers: ["ryan"],
+  approvers: ["alex"],
   head,
   reviews: [],
 };
@@ -151,7 +151,7 @@ test("an approving review on the head commit by an approver passes a one-way doo
     verdictText: verdict(),
   });
   assert.equal(r.pass, true);
-  assert.match(r.lines.at(-1), /approved by Ryan/);
+  assert.match(r.lines.at(-1), /approved by Alex/);
 });
 
 test("an approval on an older commit, by a bot or by someone else doesn't count", () => {
@@ -178,7 +178,7 @@ test("a review naming the head commit approves it, even as a comment from the au
   });
   assert.match(
     approval(named("Approved aaaaaaa")),
-    /approved by Ryan, naming aaaaaaa/,
+    /approved by Alex, naming aaaaaaa/,
   );
   assert.match(approval(named(`Read it all. approve ${head}`)), /naming/);
   assert.match(approval(named("APPROVED AAAAAAA")), /naming/);
@@ -231,7 +231,7 @@ test("a person's approval also overrides must-fix findings", () => {
 test("a bot never approves, even when its login is in the approvers list", () => {
   const reviews = [{ state: "APPROVED", commit_id: head, user: bot }];
   assert.equal(
-    approval({ ...base, approvers: ["ryan", "claude[bot]"], reviews }),
+    approval({ ...base, approvers: ["alex", "claude[bot]"], reviews }),
     null,
   );
 });

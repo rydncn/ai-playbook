@@ -6,12 +6,12 @@ const issue = (number, labels, over = {}) => ({
   number,
   title: `Slice ${number}`,
   state: "open",
-  user: { login: "Ryan", type: "User" },
+  user: { login: "Alex", type: "User" },
   labels: labels.map((name) => ({ name })),
   ...over,
 });
 const READY = ["slice", "ready", "afk"];
-const APPROVERS = ["ryan"];
+const APPROVERS = ["alex"];
 const cand = (i) => candidate(i, APPROVERS);
 
 test("a candidate is an open slice labelled ready and afk", () => {
@@ -29,7 +29,7 @@ test("only issues an approver wrote are candidates", () => {
   assert.ok(
     !cand(issue(1, READY, { user: { login: "someone", type: "User" } })),
   );
-  assert.ok(!cand(issue(1, READY, { user: { login: "ryan", type: "Bot" } })));
+  assert.ok(!cand(issue(1, READY, { user: { login: "alex", type: "Bot" } })));
   assert.ok(!cand(issue(1, READY, { user: null })));
   assert.ok(!candidate(issue(1, READY), []));
 });

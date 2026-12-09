@@ -797,7 +797,7 @@ test("after-edit exits 0 with no output on input it can't use", () => {
 
 // pre-push: a real git push into a local bare repository.
 
-function pushRepo(scripts) {
+function pushRepo(scripts, files = {}) {
   const root = mkdtempSync(path.join(tmpdir(), "hooks-push-"));
   const remote = path.join(root, "remote.git");
   const work = path.join(root, "work");
@@ -813,6 +813,11 @@ function pushRepo(scripts) {
   );
   chmodSync(path.join(work, ".claude/hooks", "pre-push"), 0o755);
   git(work, "config", "core.hooksPath", ".claude/hooks");
+  for (const [file, text] of Object.entries(files)) {
+    if (file === "message") continue; // the feature commit's message
+    mkdirSync(path.dirname(path.join(work, file)), { recursive: true });
+    writeFileSync(path.join(work, file), text);
+  }
   git(work, "add", "-A");
   git(
     work,
@@ -826,6 +831,21 @@ function pushRepo(scripts) {
   );
   git(work, "remote", "add", "origin", remote);
   git(work, "branch", "feature");
+  if (files.message) {
+    git(work, "checkout", "-q", "feature");
+    git(
+      work,
+      "-c",
+      "user.email=t@example.com",
+      "-c",
+      "user.name=t",
+      "commit",
+      "-q",
+      "--allow-empty",
+      "-m",
+      files.message,
+    );
+  }
   // A push of the feature branch by default; pass other arguments to try
   // other spellings, including ones a permission rule's prefix can't see.
   return (...args) =>
@@ -869,6 +889,28 @@ test("pre-push refuses a push to main or master however the command spells it", 
       args.join(" "),
     );
   }
+});
+
+test("pre-push refuses commits with session links once the public-repo check is copied in", () => {
+  const check = readFileSync(
+    path.join(here, "../public-repo/check-session-links.mjs"),
+  );
+  const trailer = `fix: x\n\n${"Claude-Session"}: https://example.com/s`;
+  const refused = pushRepo(
+    {},
+    { "scripts/check-session-links.mjs": check, message: trailer },
+  )();
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /a session trailer/);
+  assert.match(refused.stderr, /nothing was pushed/);
+
+  const clean = pushRepo(
+    {},
+    { "scripts/check-session-links.mjs": check, message: "fix: x" },
+  )();
+  assert.equal(clean.status, 0, clean.stderr);
+  // Without the script copied in, a private repository's pushes are untouched.
+  assert.equal(pushRepo({}, { message: trailer })().status, 0);
 });
 
 test("pre-push lets the push through when the checks pass or don't exist", () => {

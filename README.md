@@ -5,6 +5,8 @@
 
 How I work with AI coding agents, mainly Claude Code: the rules I hold agents to, the checks that enforce them, and templates for Node, Go and Python.
 
+Most of the rules began as a mistake an agent made in real work, and each says which. The [section below](#built-with-this-playbook) links to code built under them, so you can check whether they hold.
+
 ## Principles
 
 **Done means the effect has been observed.** The most common way an agent fails is by reporting work as done when it is not: it reads its own edit back, its tests pass, or the build goes green, and none of those could see the problem. A task is only done when its effect has been checked by something other than the agent that did the work.
@@ -81,6 +83,16 @@ Each rule has its own file: the rule, why it matters, and how to enforce it. Mos
 The repository is a Claude Code plugin marketplace, so a change pushed here reaches every machine with auto-update on. The core loop comes from [Superpowers](https://github.com/obra/superpowers); Matt Pocock's skills and Cloudflare's security audit fill its gaps, and my own `playbook` plugin sets up or audits a project against these rules. Codex, for a different model's review of risky changes, is optional. Stack-specific skills (Expo, Supabase, React, React Native) are enabled per project. [docs/setup.md](docs/setup.md) lists each plugin, what it runs on your machine, and how to install the lot.
 
 The full install is my own setup. The templates and rules stand alone: copy any one into a project without installing anything else.
+
+## Built with this playbook
+
+- **[playwright-a11y-interactions](https://github.com/rydncn/playwright-a11y-interactions)**: a Playwright library that puts every control on a page into hover and focus, in every theme, and fails when a state loses contrast or shows no visible change. It is [rule 8](rules/08-check-interactive-states.md) made into a tool, with acceptance tests in three browser engines ([rules 15 and 16](rules/16-acceptance-tests-are-isolated-and-real.md)).
+- **[react-native-a11y-reflow](https://github.com/rydncn/react-native-a11y-reflow)**: a React Native library that stacks side-by-side content when the text is large or the screen is narrow. What only a phone can show is recorded by date and device, with "not run" where it wasn't ([rule 5](rules/05-done-means-the-effect-was-observed.md)).
+- **Close to the Door**, an app for finding accessible parking, came before the playbook, and several rules grew out of building it. [Rule 2](rules/02-verify-database-privileges-directly.md) is one: database functions that the migrations said were locked down were callable by anyone, because the revokes named the client roles but not `PUBLIC`. The app now works under the playbook, with that check in CI.
+
+## How this was built
+
+With Claude Code, under these rules. Commits authored as Claude are its work; I read and merge every change, and a person approves every one-way door. The changelog records what each project that used the playbook found wrong with it.
 
 ## Licence
 

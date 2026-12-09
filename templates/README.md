@@ -28,6 +28,7 @@ Starting points for a new project. The project setup skill adapts them, and [doc
 | [`criteria/`](criteria)                    | The required check that every acceptance criterion a slice quotes has a passing test that names it, read from JUnit or `go test -json`. Tested.                                                                                                                        |
 | [`runner/`](runner)                        | Experimental. A workflow that takes one `ready` + `afk` slice issue an approver wrote and builds it in a session with a read-only token; a separate job with no model checks the commits and pushes them to `slice/<issue>` only, then opens the pull request. Tested. |
 | [`project/`](project)                      | `.claude/playbook.json`, the one file where a project states its specifics: playbook release, ticket source (GitHub or Jira), commands, one-way paths and optional checks. The hooks take their commands from it and the review gate its one-way paths.                |
+| [`public-repo/`](public-repo)              | For a public repository: CI and pre-push checks that refuse Claude Code session links in commits and pull requests, and private names in any file or commit message, read from a secret. Tested.                                                                       |
 
 ## Using the rule check
 

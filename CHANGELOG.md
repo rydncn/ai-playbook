@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards, and skip any step marked **Undone**: a later entry reversed it. An entry that reverses an earlier step marks that step where it is.
 
+## 2026-12-08 · checks for a public repository
+
+Two projects made public found Claude Code session links in most of their commits and pull request descriptions, because cloud sessions add them by default, and an instruction in `CLAUDE.md` didn't stop them coming back. Both projects added checks; the playbook now has them as templates and runs them on itself.
+
+- **[`templates/public-repo`](templates/public-repo):** `check-session-links.mjs` refuses session and project-thread links, `Claude-Session:` trailers and attribution comments in a pull request's commits, title and description; `check-private-words.mjs` refuses any word from a private list, held in the `PRIVATE_WORDS` secret, in tracked files and commit messages, naming each hit only by its position in the list. `public-repo.yml` runs both. Tested, each seen failing first.
+- **[`pre-push`](templates/hooks/pre-push)** runs the session-link check on the commits being pushed when `scripts/check-session-links.mjs` exists, so a private project's pushes are unchanged. Tested with a real push.
+- **The [`CLAUDE.md` template](templates/CLAUDE.template.md)** has the rule for a public repository, and the [gate checklist](templates/GATES.md#repository-settings) points to the checks.
+- **This repository** has its own `CLAUDE.md` with the rule, and runs both checks. Its history keeps the links already on main: rewriting it would break every project's record of the commit it was set up against.
+
+**Existing projects:** a private project, nothing. A public one: copy the two scripts into `scripts/`, `public-repo.yml` into `.github/workflows/`, and the updated `pre-push` into `.claude/hooks/`; add the `PRIVATE_WORDS` secret, for Dependabot too; add the rule to `CLAUDE.md`.
+
 ## 2026-12-08 · documents that match what ships
 
 The rest of the outside review's findings:

@@ -89,6 +89,9 @@ jobs:
       - name: Test the audit template
         run: node --test templates/audit/audit.test.mjs
 
+      - name: Test the public-repository checks
+        run: node --test templates/public-repo/public-repo.test.mjs
+
       # zizmor lints the workflows themselves: script injection from pull
       # request titles and branch names, risky triggers such as
       # pull_request_target, over-broad permissions, credentials left on disk,
@@ -109,7 +112,7 @@ jobs:
       - name: Workflow security lint
         env:
           GH_TOKEN: ${{ github.token }}
-        run: zizmor --format=github .github/workflows templates/ci.yml templates/claude-review.yml templates/runner/runner.yml templates/stacks/go/ci.yml templates/stacks/python/ci.yml
+        run: zizmor --format=github .github/workflows templates/ci.yml templates/claude-review.yml templates/runner/runner.yml templates/stacks/go/ci.yml templates/stacks/python/ci.yml templates/public-repo/public-repo.yml
 
       - name: The Python pack's scripts compile
         run: python3 -m py_compile templates/stacks/python/*.py

@@ -79,7 +79,7 @@ Settings drift without a diff to review, so recheck them on a schedule rather th
 
 - [ ] Workflow tokens default to read-only, and "Allow GitHub Actions to create and approve pull requests" is off, so an agent's workflow can't approve its own pull request
 - [ ] Only GitHub's own actions and a named allowlist may run (Settings → Actions → General), including the actions those call
-- [ ] On a public repository, workflow runs from every outside contributor's fork wait for approval, and private vulnerability reporting is on, with a `SECURITY.md` that says where to report
+- [ ] On a public repository, workflow runs from every outside contributor's fork wait for approval, and private vulnerability reporting is on, with a `SECURITY.md` that says where to report, and the [public-repository checks](public-repo) refuse session links and private names
 - [ ] Where releases are cut from tags, a ruleset on `refs/tags/v*` blocks moving, deleting and force-pushing them
 
 ## Containers
