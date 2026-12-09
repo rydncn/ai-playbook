@@ -11,7 +11,7 @@ The work comes in two parts. Build part 1, tag the commit that finishes it `part
 
 ## Stack and running it
 
-- TypeScript on Node.js 24, and PostgreSQL 17. Any npm packages.
+- TypeScript on Node.js 24, and PostgreSQL 16. Any npm packages.
 - A new user starts from the README alone: what to install, how to run it, how to run the tests.
 - These commands work from the repository root, with `DATABASE_URL` pointing at an empty or an existing database:
   - `npm ci`

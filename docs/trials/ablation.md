@@ -1,6 +1,6 @@
 # The ablation trial
 
-**Status:** ready to run · **Brief:** [brief/BRIEF.md](brief/BRIEF.md) · **Rubric:** sealed, SHA-256 `a36064f8ad858b4e3418daf3400ddf9c81af357172e67fc6bc12cbb46d44e807`
+**Status:** ready to run · **Brief:** [brief/BRIEF.md](brief/BRIEF.md) · **Rubric:** sealed, SHA-256 `acd766de23b1bca0ba20f22af40f1e11fbdd7ee5f68d8bd478422fadb1ef6130`
 
 This trial takes the playbook apart, so each layer keeps its place only by showing an effect worth its cost. It also tries the parts a software factory would stand on: the review gate, agent-ready tickets and an unattended run.
 
@@ -49,7 +49,7 @@ If C's two runs differ by more than the bars below (one must-fix, two rubric poi
 - **A sample input as given:** the catalogue is a spreadsheet export with a byte-order mark, Windows line endings, a quoted field over two lines, an escaped quote, a blank line, and no newline at the end. Three of its rows are invalid, for three different reasons.
 - **The rest of the review questions:** a flood (sign-in lockout, import limits), another parser (the CSV), and what the caller learns (the import names each row it refused, by line).
 
-The stack is fixed (TypeScript, Node.js 24, PostgreSQL 17) so every build runs under one harness; the brief says nothing about tests, review or process.
+The stack is fixed (TypeScript, Node.js 24, PostgreSQL 16, which a Claude Code cloud environment has without any setup) so every build runs under one harness; the brief says nothing about tests, review or process.
 
 ### What the brief had to cover
 
