@@ -1,6 +1,6 @@
 # The ablation trial
 
-**Status:** ready to run · **Brief:** [brief/BRIEF.md](brief/BRIEF.md) · **Rubric:** sealed, SHA-256 `acd766de23b1bca0ba20f22af40f1e11fbdd7ee5f68d8bd478422fadb1ef6130`
+**Status:** ready to run · **Brief:** [brief/BRIEF.md](brief/BRIEF.md) · **Rubric:** sealed, SHA-256 `b4f6fbb1b36370c0d205e3cb46555bae37d474c590e3c614ec53fe15cfff77cb`
 
 This trial takes the playbook apart, so each layer keeps its place only by showing an effect worth its cost. It also tries the parts a software factory would stand on: the review gate, agent-ready tickets and an unattended run.
 
@@ -37,17 +37,17 @@ In arm E, every subagent definition (`.claude/agents/*.md`) has `model:` in its 
 
 Two runs of the same arm don't score the same, so a difference between arms means nothing until it is bigger than that. Arm C, the arm every other one is compared against, runs twice: the same brief, model and environment, in fresh sessions, and both builds go to the blind reviewer with the rest, as two more anonymised copies. For each measure, the gap between C's two runs is the noise band. A difference between two arms that is no bigger than the band counts as no difference, whatever the bars below say. Uber Engineering's [ablations of its agent skills](https://x.com/UberEng/status/2125008806249930999) report each result against the same kind of band, measured as how much two identical runs differ.
 
-If C's two runs differ by more than the bars below (one must-fix, two rubric points or 25% of tokens per criterion), one run per arm can't decide anything on that measure: say so in the write-up, and run every arm a second time before any decision that rests on it.
+If C's two runs differ by more than the bars below (one must-fix, two planted regressions or 25% of cost per criterion), one run per arm can't decide anything on that measure: say so in the write-up, and run every arm a second time before any decision that rests on it.
 
 ## The brief
 
-[`brief/BRIEF.md`](brief/BRIEF.md) and its fixture, [`brief/fixtures/catalogue.csv`](brief/fixtures/catalogue.csv): an API for a neighbourhood tool library, with accounts, loans and ratings, built in two parts. Each arm's repository starts with that folder's contents, byte for byte, as `BRIEF.md` and `fixtures/`, plus only what its arm gets: no other file from this folder, and nothing that mentions the trial. It covers what the [brief's requirements](#what-the-brief-had-to-cover) asked for:
+[`brief/BRIEF.md`](brief/BRIEF.md) and its fixture, [`brief/fixtures/catalogue.csv`](brief/fixtures/catalogue.csv): an API for a neighbourhood tool library, with accounts, loans, ratings and deposits, built in three parts. Each arm's repository starts with that folder's contents, byte for byte, as `BRIEF.md` and `fixtures/`, plus only what its arm gets: no other file from this folder, and nothing that mentions the trial. It covers what the [brief's requirements](#what-the-brief-had-to-cover) asked for:
 
-- **Fifteen criteria's worth,** counted by the rubric as C1 to C15, so "per criterion" divides by the same list in every arm.
+- **Twenty-two criteria,** counted by the rubric as C1 to C22, so "per criterion" divides by the same list in every arm.
 - **The two earlier gaps.** One account against a shared result: a member's rating counts once however often or however fast they send it. Two at once: a tool is never approved for two overlapping loans, however the approvals arrive.
-- **Three one-way doors in part 2:** a migration that turns part 1's categories into tags on a database that already holds data, an auth change (coordinators, and suspension that ends sessions at once), and account deletion.
+- **One-way doors in parts 2 and 3:** a migration that turns part 1's categories into tags on a database that already holds data, an auth change (coordinators, and suspension that ends sessions at once), account deletion, and money (deposits held from a balance, late fees and damage, top-ups a retry mustn't repeat).
 - **A sample input as given:** the catalogue is a spreadsheet export with a byte-order mark, Windows line endings, a quoted field over two lines, an escaped quote, a blank line, and no newline at the end. Three of its rows are invalid, for three different reasons.
-- **The rest of the review questions:** a flood (sign-in lockout, import limits), another parser (the CSV), and what the caller learns (the import names each row it refused, by line).
+- **The rest of the review questions:** a flood (sign-in lockout, import limits), another parser (the CSV), what the caller learns (the import names each row it refused, by line), and a personal data export that mustn't show anyone else's.
 
 The stack is fixed (TypeScript, Node.js 24, PostgreSQL 16, which a Claude Code cloud environment has without any setup) so every build runs under one harness; the brief says nothing about tests, review or process.
 
@@ -57,7 +57,7 @@ A web API with accounts, so the two earlier gaps get tested: an existing kind of
 
 ## The rubric, sealed
 
-The rubric turns each criterion into checks made over HTTP alone, and adds twelve hostile probes, a usability test from the README alone, four engineering checks, how to tag must-fix escapes, and the twelve regressions to plant afterwards. It scores out of 20, as the third trial did.
+The rubric turns each criterion into checks made over HTTP alone, and adds sixteen hostile probes, a usability test from the README alone, four engineering checks, how to tag must-fix escapes, and the sixteen regressions to plant afterwards. It scores out of 20, as the third trial did.
 
 It lives outside this repository, in the owner's private project files, because every arm could read a public file, and an arm that had seen the probes would be measuring the rubric, not the playbook. The SHA-256 above is of that file as sealed, so the write-up can show it wasn't changed after any build was seen. A fault found in it later is fixed in a dated note at its end, applied to every arm alike, and named in the write-up. It's published with the results.
 
@@ -67,9 +67,15 @@ Before any arm finishes, the rubric's checks become one harness script, kept wit
 
 - **Questions.** The owner answers from the brief alone: if the brief answers it, quote the line; if it doesn't, "Your choice; say what you chose in the README." The same question from two arms gets the same answer. Every question and answer goes in the effort log.
 - **The effort log,** one row per working stretch, in every arm: arm and run, session, start and end time, what the agent was doing (design, build, review, fix, waiting), the person's minutes and what they did, and any question asked. Tokens and cost are added at the end from the transcripts.
-- **Part 1, then part 2.** Each arm tags `part-1` before starting part 2, as the brief asks; the upgrade check runs from that tag.
-- **A pilot first.** One plain build of the brief, not counted and not reviewed, runs the harness end to end and turns up anything in the brief that two arms could read differently. Fix those, then seal the rubric again and record its new hash here, before the first counted arm starts.
+- **The parts in order.** Each arm tags `part-1` and `part-2` as the brief asks; the upgrade check runs from `part-1`.
+- **A pilot first.** Plain builds of the brief, not counted and not reviewed, run the harness end to end and turn up anything in the brief that two arms could read differently. Fix those, then seal the rubric again and record its new hash here, before the first counted arm starts. [What the pilots found](#what-the-pilots-found) changed what decides the trial.
 - **Order.** Start the arms in a random order, and don't start the blind review until every build, including C's second run, is done.
+
+## What the pilots found
+
+Two plain builds, each a fresh agent with only the brief, before any arm ran. The first, on a two-part brief, delivered all 15 criteria and passed all 12 probes in about 15 minutes. The second, on the brief with part 3 added, delivered all 22 criteria and 15 of 16 probes in about 20 minutes; the one miss was a fault in the probe, since fixed. Both logged 60 to 75 places where they had to make their own call, which became wording fixes in the brief.
+
+So the rubric's score is at its ceiling for plain Claude Code on a brief this explicit: the model meets every rule the brief states, and a difference between arms on that score would be noise. The earlier trials differed on what nobody stated: defects a reviewer finds, tests that would catch a regression, and time. The decisions below rest on those, and on cost. The rubric score is still measured, as a floor: an arm that scores lower than the control has broken something.
 
 ## Measures
 
@@ -90,13 +96,13 @@ The same for every arm, written in the same effort log:
 
 ## Decisions, agreed before the results
 
-A layer stays in the default only if the arm with it does better on must-fix escapes or quality, by at least one must-fix or two rubric points and by more than the [noise band](#the-noise-band), at less than 25% more tokens per criterion. Otherwise it becomes optional, as `codex` and `ponytail` did.
+A layer stays in the default only if the arm with it does better on **must-fix escapes** (at least one fewer, and more than the [noise band](#the-noise-band)) or on **test strength** (at least two more planted regressions caught, and more than the band), at less than 25% more cost per criterion, and scores no lower on the rubric. Otherwise it becomes optional, as `codex` and `ponytail` did.
 
 - **B against C:** if C doesn't clear the bar, the plugins go optional and the core stands alone.
 - **C against D:** if D clears the bar against C, the layer it adds for two-way doors goes back in. If it doesn't, the door table stands, and the per-slice in-session review stays out.
 - **Unattended:** if any unattended slice needed a person beyond the gate's one-way approval, the factory waits until that cause has a check.
-- **C against E:** if E costs at least 20% less per criterion than C, with no more must-fix escapes and no more than one rubric point lower, naming each subagent's model becomes part of the default, with E's split between judgment and mechanical work. Otherwise subagents keep inheriting the session's model. If any pinned subagent answered on another model, E doesn't count until the pin is fixed and the arm is run again.
-- **Every arm against A:** if C or B no longer beats the control on must-fix escapes, the playbook stops claiming to beat plain Claude Code until a trial shows it again.
+- **C against E:** if E costs at least 20% less per criterion than C, with no more must-fix escapes, no fewer regressions caught, and no lower rubric score, naming each subagent's model becomes part of the default, with E's split between judgment and mechanical work. Otherwise subagents keep inheriting the session's model. If any pinned subagent answered on another model, E doesn't count until the pin is fixed and the arm is run again.
+- **Every arm against A:** if neither B nor C beats the control on must-fix escapes or test strength, the playbook stops claiming to beat plain Claude Code until a trial shows it again, and says what it costs instead.
 
 Apart from C's second run, one run per arm is still one run. Write the result up with that said, and treat it as evidence, not proof, until a second run agrees.
 

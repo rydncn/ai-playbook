@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards, and skip any step marked **Undone**: a later entry reversed it. An entry that reverses an earlier step marks that step where it is.
 
+## 2026-12-09 · the ablation trial decides on findings, tests and cost
+
+- **Two pilot builds** of the [ablation trial's](docs/trials/ablation.md#what-the-pilots-found) brief, by a plain agent, delivered every criterion and passed almost every probe in under 20 minutes, even after a third part (deposits, late fees, a personal data export) made the brief harder. The rubric's score is at its ceiling for plain Claude Code on a brief this explicit.
+- **So the decisions rest on what the pilots couldn't saturate:** must-fix findings from the blind review, planted regressions the build's own tests catch, and cost per criterion. The rubric's score stays as a floor.
+- **The [brief](docs/trials/brief/BRIEF.md)** has a third part, and the rubric 22 criteria and 16 probes. It was sealed again, with its new hash in the trial.
+
+**Existing projects:** nothing required.
+
 ## 2026-12-09 · the ablation trial's brief, and the core first
 
 - **The [ablation trial](docs/trials/ablation.md) is ready to run.** Its [brief](docs/trials/brief/BRIEF.md) is an API for a tool library in two parts, with a spreadsheet export to import as given, both earlier gaps (two approvals at once, one member's rating against the average), and three one-way doors in part 2: a migration over part 1's data, coordinators who can suspend accounts, and account deletion. The rubric is sealed outside the repository, so no arm can read it, with its SHA-256 recorded in the trial; it scores out of 20, as the third trial did, from checks made over HTTP alone. The trial also now says how questions are answered and what the effort log holds.
