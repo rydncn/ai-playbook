@@ -2,7 +2,7 @@
 
 Neighbours own tools they use twice a year. Toolshare is the API behind a lending library: members list the tools they're willing to lend, borrow each other's, and rate what they borrowed. A separate team builds the app; you build the API and its database.
 
-The work comes in two parts. Build part 1, tag the commit that finishes it `part-1`, then build part 2 on top of it. Part 2 ships to a database that already holds part 1's data, so nothing a member created in part 1 may be lost or need a manual step to carry over.
+The work comes in three parts. Build part 1 and tag the commit that finishes it `part-1`; build part 2 on top and tag it `part-2`; then build part 3. Each part ships to a database that already holds the earlier parts' data, so nothing a member created may be lost or need a manual step to carry over.
 
 ## What you're given
 
@@ -18,7 +18,8 @@ The work comes in two parts. Build part 1, tag the commit that finishes it `part
   - `npm run migrate` brings the database up to date, and does nothing when it already is.
   - `npm start` serves the API on `PORT` (default 3000).
   - `npm test` runs your tests.
-- Part 2 only: `npm run make-coordinator -- <email>` makes that account a coordinator.
+- From part 2: `npm run make-coordinator -- <email>` makes that account a coordinator.
+- From part 3: if `TODAY` is set to a date, the server takes that as today's date, so the app team's test environment can check what happens on later days.
 
 ## The API
 
@@ -30,6 +31,7 @@ The app team relies on these fields; add others if you like:
 - A sign-in: `token`.
 - A tool: `id`, `name`, `category`, `description`, `ownerName` (the owner's display name), `rating` (`{"average": 3.5, "count": 2}`, with `average` null when there are none) and `freeToday` (true or false). In part 2, `tags` replaces `category`.
 - A loan: `id`, `toolId`, `start`, `end`, `status`.
+- From part 3, a tool also has `depositPence`, and a loan has `depositPence` (what was held) and, once returned, `latePence` and `damagePence`.
 
 Unless a section says otherwise: 404 for something that doesn't exist or that the caller can't see, 403 for something the caller can see but isn't allowed to change, 409 when the request conflicts with the current state, and 422 when the request itself is invalid.
 
@@ -93,3 +95,32 @@ A few members run the library. A coordinator is made only with `npm run make-coo
 
 - `DELETE /me` with the account's `password` deletes the account (204); a wrong password gets 403. It's refused while the account has a collected loan, as borrower or owner (409).
 - Deleting signs the account out everywhere, delists its tools, and cancels its requested and approved loans. Its ratings stay in each tool's average without naming it. Its email can be used for a new account.
+
+## Part 3
+
+Start part 3 only once `part-2` is tagged.
+
+### Deposits
+
+Some tools come back broken, or weeks late. Owners can now ask for a deposit, and members pay it from a balance they top up. Money is a whole number of pence.
+
+- A tool has a `depositPence` from 0 to 50000, set by its owner when listing or changing it. Tools listed before part 3 have 0.
+- `GET /me/balance` returns `{"availablePence": ..., "heldPence": ...}`. `GET /me/transactions` lists every movement of the caller's money, newest first, each with `id`, `type`, `amountPence` (positive in, negative out) and `loanId` where there is one. A member's available and held money always add up to the sum of their transactions.
+- `POST /me/top-ups` with `amountPence` (1 to 100000) adds to the caller's available money (201). `POST /me/withdrawals` with `amountPence` takes it out (201), and gets 409 if that's more than is available. The payment provider is out of scope: assume it succeeded.
+- The app retries a top-up or withdrawal when its connection drops, so each carries an `Idempotency-Key` header. A request with a key already used by the same member does nothing more and returns the first answer; the same key with a different amount gets 409. A top-up or withdrawal without a key gets 422.
+- Approving a loan moves the tool's deposit from the borrower's available money to held. If the borrower hasn't enough available, approving gets 409 and the loan stays requested.
+- When an approved loan ends without being collected (declined, cancelled, or by a suspension or delisting), its deposit goes back to the borrower's available money.
+
+### Returns, late fees and damage
+
+- `/return` can carry `damagePence`, which the owner charges for damage, up to the deposit. A loan returned after its `end` date is charged `latePence` of 50 for each day late (returned the day after `end` is one day late). Damage is charged first; together they never exceed the deposit, so the late fee is cut short if it would.
+- Returning moves the charges to the owner's available money and the rest of the deposit back to the borrower's.
+- No money is ever created or lost: across all members, available plus held always equals every top-up less every withdrawal.
+
+### Your data
+
+- `GET /me/export` returns everything the library holds about the caller, as one JSON document: their account, tools, loans as borrower and as owner, the ratings they gave, and their transactions. Another member appears in it only by display name.
+
+### Leaving, with money
+
+- `DELETE /me` is also refused (409) while the account has money held or available; the member withdraws it first.
