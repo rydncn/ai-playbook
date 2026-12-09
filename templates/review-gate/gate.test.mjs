@@ -2,16 +2,17 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  APPROVAL_LABEL,
   DEFAULT_ONE_WAY,
   approval,
+  chooseVerdict,
   decide,
   globToRegExp,
   oneWayFiles,
   parsePaths,
   parseVerdict,
   projectPaths,
-  recordedVerdict,
+  recordedVerdicts,
+  trustedRun,
 } from "./gate.mjs";
 
 const head = "a".repeat(40);
@@ -25,8 +26,6 @@ const base = {
   approvers: ["ryan"],
   head,
   reviews: [],
-  labels: [],
-  labelEvents: [],
 };
 
 test("globs match folders, nested names and nothing else", () => {
@@ -172,30 +171,53 @@ test("an approval on an older commit, by a bot or by someone else doesn't count"
     assert.equal(approval({ ...base, reviews }), null);
 });
 
-test("the approval label counts only when an approver added it", () => {
-  const labelled = (actor) => ({
+test("a review naming the head commit approves it, even as a comment from the author", () => {
+  const named = (body, user = person, state = "COMMENTED") => ({
     ...base,
-    labels: [APPROVAL_LABEL],
-    labelEvents: [{ event: "labeled", label: { name: APPROVAL_LABEL }, actor }],
+    reviews: [{ state, commit_id: "c".repeat(40), user, body }],
   });
-  assert.match(approval(labelled(person)), /labelled human-approved by Ryan/);
-  assert.equal(approval(labelled(bot)), null);
-  assert.equal(approval(labelled({ login: "mallory", type: "User" })), null);
-  // Removed on the last push: the old event no longer counts.
-  assert.equal(approval({ ...labelled(person), labels: [] }), null);
+  assert.match(
+    approval(named("Approved aaaaaaa")),
+    /approved by Ryan, naming aaaaaaa/,
+  );
+  assert.match(approval(named(`Read it all. approve ${head}`)), /naming/);
+  assert.match(approval(named("APPROVED AAAAAAA")), /naming/);
 });
 
-test("the latest labelling decides, so a bot re-adding it after a person doesn't count", () => {
+test("an approval naming another commit, too short a sha, or from a bot or a stranger doesn't count", () => {
+  const named = (body, user = person, state = "COMMENTED") => ({
+    ...base,
+    reviews: [{ state, commit_id: head, user, body }],
+  });
+  // Read commit b, then the agent pushed a: b's approval doesn't carry over.
+  assert.equal(approval(named(`Approved ${"b".repeat(7)}`)), null);
+  assert.equal(approval(named("Approved aaaaaa")), null);
+  assert.equal(approval(named("Looks fine, approved")), null);
+  assert.equal(approval(named("Approved aaaaaaa", bot)), null);
+  assert.equal(
+    approval(named("Approved aaaaaaa", { login: "mallory", type: "User" })),
+    null,
+  );
+  assert.equal(
+    approval(named("Approved aaaaaaa", person, "CHANGES_REQUESTED")),
+    null,
+  );
+  assert.equal(approval(named("Approved aaaaaaa", person, "DISMISSED")), null);
+});
+
+test("a label is no longer an approval", () => {
   const ctx = {
     ...base,
-    labels: [APPROVAL_LABEL],
+    labels: ["human-approved"],
     labelEvents: [
-      { event: "labeled", label: { name: APPROVAL_LABEL }, actor: person },
-      { event: "unlabeled", label: { name: APPROVAL_LABEL }, actor: bot },
-      { event: "labeled", label: { name: APPROVAL_LABEL }, actor: bot },
+      { event: "labeled", label: { name: "human-approved" }, actor: person },
     ],
   };
   assert.equal(approval(ctx), null);
+  assert.equal(
+    decide({ ...ctx, files: [".claude/x"], verdictText: verdict() }).pass,
+    false,
+  );
 });
 
 test("a person's approval also overrides must-fix findings", () => {
@@ -214,17 +236,80 @@ test("a bot never approves, even when its login is in the approvers list", () =>
   );
 });
 
-test("the verdict is read only from the workflow's own comment for this commit", () => {
-  const body = (sha, v) =>
-    `<!-- review-gate-verdict ${sha} -->\n\`\`\`json\n${v}\n\`\`\``;
-  const actions = { login: "github-actions[bot]", type: "Bot" };
+const actions = { login: "github-actions[bot]", type: "Bot" };
+const recorded = (sha, run, v) =>
+  `<!-- review-gate-verdict ${sha} run=${run} -->\n\`\`\`json\n${v}\n\`\`\``;
+
+test("recorded verdicts for this commit are listed newest first, each with its run", () => {
   const comments = [
-    { user: actions, body: body(head, verdict({ must_fix: 3 })) },
-    { user: person, body: body(head, verdict()) },
-    { user: actions, body: body("b".repeat(40), verdict()) },
+    { user: actions, body: recorded(head, 1, verdict({ must_fix: 3 })) },
+    { user: person, body: recorded(head, 2, verdict()) },
+    { user: actions, body: recorded("b".repeat(40), 3, verdict()) },
+    {
+      user: actions,
+      body: `<!-- review-gate-verdict ${head} -->\n${verdict()}`,
+    },
+    { user: actions, body: recorded(head, 4, verdict({ must_fix: 1 })) },
   ];
-  assert.equal(JSON.parse(recordedVerdict(comments, head)).must_fix, 3);
-  assert.equal(recordedVerdict(comments.slice(1), head), "");
+  const found = recordedVerdicts(comments, head);
+  assert.deepEqual(
+    found.map((f) => f.runId),
+    ["4", "1"],
+  );
+  assert.equal(JSON.parse(found[1].text).must_fix, 3);
+});
+
+test("only a pull_request run of the gate's own workflow, on this commit, is trusted", () => {
+  const ctx = { head, workflowPath: ".github/workflows/claude-review.yml" };
+  const run = {
+    path: ".github/workflows/claude-review.yml",
+    event: "pull_request",
+    head_sha: head,
+  };
+  assert.equal(trustedRun(run, ctx), true);
+  assert.equal(
+    trustedRun({ ...run, path: `${run.path}@refs/pull/7/merge` }, ctx),
+    true,
+  );
+  // A workflow pushed on another branch, posting as github-actions[bot].
+  assert.equal(
+    trustedRun({ ...run, path: ".github/workflows/x.yml", event: "push" }, ctx),
+    false,
+  );
+  assert.equal(trustedRun({ ...run, event: "push" }, ctx), false);
+  assert.equal(trustedRun({ ...run, head_sha: "b".repeat(40) }, ctx), false);
+  assert.equal(trustedRun(null, ctx), false);
+  assert.equal(trustedRun(run, { head, workflowPath: "" }), false);
+});
+
+test("when the review ran, the gate takes only its own output", () => {
+  const sameRun = verdict();
+  const recorded = verdict({ must_fix: 0 });
+  assert.equal(
+    chooseVerdict({ reviewResult: "success", sameRun, recorded }),
+    sameRun,
+  );
+  assert.equal(
+    chooseVerdict({ reviewResult: "success", sameRun: "", recorded }),
+    "",
+  );
+  assert.equal(
+    chooseVerdict({ reviewResult: "failure", sameRun, recorded }),
+    "",
+  );
+  assert.equal(
+    chooseVerdict({ reviewResult: "cancelled", sameRun, recorded }),
+    "",
+  );
+  assert.equal(chooseVerdict({ reviewResult: "", sameRun, recorded }), "");
+  assert.equal(
+    chooseVerdict({ reviewResult: "skipped", sameRun, recorded }),
+    recorded,
+  );
+  assert.equal(
+    chooseVerdict({ reviewResult: "skipped", sameRun, recorded: null }),
+    "",
+  );
 });
 
 test("no verdict passes only with a person's approval of this commit", () => {

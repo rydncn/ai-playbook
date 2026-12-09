@@ -2,6 +2,38 @@
 
 Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards, and skip any step marked **Undone**: a later entry reversed it. An entry that reverses an earlier step marks that step where it is.
 
+## 2026-12-08 · documents that match what ships
+
+The rest of the outside review's findings:
+
+- **[VERIFICATION.md](VERIFICATION.md#4-gates) says what the CI template ships,** what it has switched off until the project needs it, and what a project adds from the gate checklist. It listed mutation testing, random-order tests, migrations on an empty database, the privilege check and accessibility checks as if every project's CI ran them; the template runs none of them.
+- **The Expo and Supabase stack plugins are pinned** ([setup](docs/setup.md#stack-plugins)). They were added from their own marketplaces with no pin, while the same page said every third party is pinned. They are now listed in this marketplace with a commit, like the Vercel and Callstack entries, and the table of what each plugin runs includes Expo's MCP server.
+- **The shell-edit check handles every file name, and lints in one run** ([`after-edit.mjs`](templates/hooks/after-edit.mjs)). It skipped names git quotes (non-ASCII, some spaces), and ran ESLint once per file inside a 60-second limit. Tested.
+- Smaller fixes: the `pre-push` header no longer suggests a `prepare` script, which the playbook's `.npmrc` stops; "Three levels" has four rows and is now "Four levels"; rule 17's link follows Anthropic's renamed heading; and the third trial's entry below links to the write-up in the commit that still had it.
+
+**Existing projects:** copy `after-edit.mjs` and `pre-push` to `.claude/hooks/`. If `.claude/settings.json` enables `expo@expo-plugins`, `supabase@supabase-agent-skills` or `postgres-best-practices@supabase-agent-skills`, enable the same names `@ai-playbook` instead, remove the two `extraKnownMarketplaces` entries, and change any cloud setup script the same way.
+
+## 2026-12-08 · v1.4.0: checks that cover what they claim
+
+From the same outside review as the review gate fix: three checks covered less than the playbook said they did, and nothing told a project its copies were old.
+
+- **The Stop hook checks a turn that committed** ([hooks](templates/hooks)). It ran only when `git status` showed changes, so a turn that committed its work, as the playbook asks, was never checked. It now also runs when HEAD has moved since its last check. `testChanged` compares with the main branch (`vitest run --changed origin/main`, `jest --changedSince=origin/main`), since a plain `--changed` finds nothing after a commit. Tested.
+- **The secret-file deny rules cover any folder,** and `.env.production`, `.env.staging`, `*.pem` and `*.key` ([settings template](templates/settings.json)). [Rule 13](rules/13-content-is-data-not-instructions.md) now says the rules stop shell reads only with the sandbox on.
+- **One list of one-way paths** ([`one-way-paths`](templates/review-gate/one-way-paths)). The gate's defaults, the runner's and the template had drifted, and none covered the rule checks, the lint ratchet, the audit allowlist, the ESLint configuration, `.gitleaksignore`, `.npmrc` or other lockfiles. They are now one list, with a test that keeps the three the same, and the runner refuses every check script, `.js` ones included. Tested.
+- **The playbook plugin says when a project is behind** ([plugin](plugins/playbook)). At session start, it compares the project's `"playbook"` release with its own and, when older, tells Claude to say so and where to start reading here. Tested.
+
+**Existing projects:** copy `before-stop.mjs` to `.claude/hooks/`, and change `testChanged` in `.claude/playbook.json` to compare with `origin/main`. Take the deny rules from the settings template. Replace `.github/one-way-paths` with the template, keeping your own group at the end, and copy `gate.mjs` and, if you run it, `publish-check.mjs`. Then set `"playbook"` to `1.4.0`.
+
+## 2026-12-08 · the review gate's approval names the commit
+
+An outside review of the playbook found that the review gate, the one control every unattended run relies on, could be passed by the agent it guards:
+
+- **An approval names the commit it approves** ([review gate](templates/review-gate)). The `human-approved` label is gone: it wasn't tied to a commit, so an approval given after reading one commit also passed a commit pushed later, and it survived a push whenever the job that removed it failed. A person now approves with an approving review on the head commit, or a review (a comment will do, on a pull request opened in your name) that says `Approved <sha>` for it. Submitting a review reruns the gate. Tested.
+- **The verdict comes from the review run** ([`claude-review.yml`](templates/claude-review.yml)). Any workflow on any branch posts as `github-actions[bot]`, so the gate no longer trusts a comment for being from that account. It takes the verdict from the review job in its own run; when a person's review reruns it, it takes a recorded verdict only after checking that the run the comment names is this workflow, on a pull request event, for this commit. Tested.
+- **Agents get their own GitHub account** ([new project, step 7](docs/new-project.md#7-review)), with a token that can't push workflow files. While agents act as you, the gate can't tell your approval from theirs. The [settings template](templates/settings.json) now asks before `gh pr review` and the reviews API, as a tripwire only.
+
+**Existing projects:** copy `gate.mjs` to `scripts/review-gate.mjs` and `outcomes.mjs` to `scripts/review-outcomes.mjs`. In `.github/workflows/claude-review.yml`, take the template's `on:`, `concurrency:`, the review job's `if:` and `outputs:`, the "Record the verdict" step, and the gate job, and delete the "Reset approval" job; keep your prompt. Add the two ask rules to `.claude/settings.json`. Delete the `human-approved` label, and approve from now on with a review that says `Approved <sha>`. Set up the agent account and its token, and sign the agents' `gh` and cloud sessions in as that account.
+
 ## 2026-12-08 · v1.3.0: feedback from a phone app build
 
 A phone app built over about five weeks, mostly in cloud sessions, with thousands of tests and several review rounds, found these:
@@ -283,7 +315,7 @@ Checked against the [Claude Code best practices](https://code.claude.com/docs/en
 
 ## 2026-11-12 · after `dfc984a`: what the third trial taught
 
-The third trial was the first controlled one: the same brief built under the playbook and by plain Claude Code, then a blind review. The playbook build scored 15 of 20 against 13 and avoided the worst defect (silently storing a payment as income), at about five times the working time, and was harder for a new user to pick up. VERIFICATION.md has the detail and how to run a trial fairly.
+The third trial was the first controlled one: the same brief built under the playbook and by plain Claude Code, then a blind review. The playbook build scored 15 of 20 against 13 and avoided the worst defect (silently storing a payment as income), at about five times the working time, and was harder for a new user to pick up. The detail, and how to run a trial fairly, were in [VERIFICATION.md at the time](https://github.com/rydncn/ai-playbook/blob/6d6268b15ae226af11e64e112369dce83a840d80/VERIFICATION.md#8-what-the-trials-found); the 2026-11-15 entry removed them from the current documents.
 
 - **A fifth review question,** in [`templates/REVIEW.md`](templates/REVIEW.md), the review workflow and the design template: what does the caller learn when it only partly works? Both builds exited 0 on a partial import.
 - **The brief's inputs are fixtures** ([rule 16](rules/16-acceptance-tests-are-isolated-and-real.md), the design template, the review brief): read as given, never edited so a test passes. The playbook build edited its copy of a sample it couldn't parse.

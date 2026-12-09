@@ -31,18 +31,14 @@ Skills for a particular framework are enabled per project rather than everywhere
 ```json
 {
   "extraKnownMarketplaces": {
-    "expo-plugins": { "source": { "source": "github", "repo": "expo/skills" } },
-    "supabase-agent-skills": {
-      "source": { "source": "github", "repo": "supabase/agent-skills" }
-    },
     "ai-playbook": {
       "source": { "source": "github", "repo": "rydncn/ai-playbook" }
     }
   },
   "enabledPlugins": {
-    "expo@expo-plugins": true,
-    "supabase@supabase-agent-skills": true,
-    "postgres-best-practices@supabase-agent-skills": true,
+    "expo@ai-playbook": true,
+    "supabase@ai-playbook": true,
+    "postgres-best-practices@ai-playbook": true,
     "react-best-practices@ai-playbook": true,
     "react-native-best-practices@ai-playbook": true,
     "break-ui@ai-playbook": true
@@ -52,8 +48,8 @@ Skills for a particular framework are enabled per project rather than everywhere
 
 | Plugin                                | What it covers                                                                                                                                                                                                                                                                                 | From                                                                                  |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `expo`                                | Expo's official skills: EAS Update and Build, upgrades, Expo Router, native UI, app stores                                                                                                                                                                                                     | [expo/skills](https://github.com/expo/skills)                                         |
-| `supabase`, `postgres-best-practices` | Supabase's official skills, including the security traps (`SECURITY DEFINER` functions and `PUBLIC` grants, `user_metadata` in auth checks)                                                                                                                                                    | [supabase/agent-skills](https://github.com/supabase/agent-skills)                     |
+| `expo`                                | Expo's official plugin: skills for EAS Update and Build, upgrades, Expo Router, native UI and app stores, and Expo's MCP server. Listed in this marketplace so it is pinned to a commit                                                                                                        | [expo/skills](https://github.com/expo/skills)                                         |
+| `supabase`, `postgres-best-practices` | Supabase's official skills, including the security traps (`SECURITY DEFINER` functions and `PUBLIC` grants, `user_metadata` in auth checks). Listed in this marketplace so they are pinned to a commit                                                                                         | [supabase/agent-skills](https://github.com/supabase/agent-skills)                     |
 | `react-best-practices`                | Vercel's React rules, including deriving state without effects and moving effect logic into event handlers. Listed in this marketplace because Vercel does not publish a plugin                                                                                                                | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)               |
 | `react-native-best-practices`         | Callstack's React Native performance guide. Listed here with only this skill, rather than Callstack's five-skill bundle                                                                                                                                                                        | [callstackincubator/agent-skills](https://github.com/callstackincubator/agent-skills) |
 | `break-ui`                            | Emil Kowalski's adversarial UI skill: realistic worst-case data (long names, unbreakable emails, "1 members", empty lists, non-Latin text) from the project's own schema limits, then a report of what broke. For any project with a UI. On React Native, see the note in `templates/GATES.md` | [emilkowalski/skills](https://github.com/emilkowalski/skills)                         |
@@ -66,13 +62,15 @@ Skills guide; lint rules enforce. The [gate checklist](../templates/GATES.md) li
 
 Plugins can run code in every session, and Anthropic does not review third-party marketplaces, so I read each plugin's hooks before adding it.
 
-| Plugin         | Runs on your machine                                                                                                                         | Sends data anywhere                                                            |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| superpowers    | A bash hook at session start that loads its instructions                                                                                     | No                                                                             |
-| pocock-extras  | Skills only                                                                                                                                  | No                                                                             |
-| security-audit | Skills plus small Node validation scripts                                                                                                    | No                                                                             |
-| codex          | Node hooks at session start and end to track background review jobs, and a stop hook that does nothing unless its review gate is switched on | Your code goes to OpenAI for review, under your own ChatGPT or OpenAI account  |
-| ponytail       | Node hooks at session start, on each prompt and for subagents; reads `git ls-files` to map the repository                                    | Only if you set a webhook URL (empty by default); its task log is a local file |
+| Plugin                            | Runs on your machine                                                                                                                         | Sends data anywhere                                                            |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| superpowers                       | A bash hook at session start that loads its instructions                                                                                     | No                                                                             |
+| pocock-extras                     | Skills only                                                                                                                                  | No                                                                             |
+| security-audit                    | Skills plus small Node validation scripts                                                                                                    | No                                                                             |
+| codex                             | Node hooks at session start and end to track background review jobs, and a stop hook that does nothing unless its review gate is switched on | Your code goes to OpenAI for review, under your own ChatGPT or OpenAI account  |
+| ponytail                          | Node hooks at session start, on each prompt and for subagents; reads `git ls-files` to map the repository                                    | Only if you set a webhook URL (empty by default); its task log is a local file |
+| expo                              | Skills, and Expo's MCP server (`https://mcp.expo.dev/mcp`)                                                                                   | What Claude passes to Expo's MCP tools, once you sign in to it                 |
+| supabase, postgres-best-practices | Skills only                                                                                                                                  | No                                                                             |
 
 Every third-party entry is pinned to a commit (`"sha"` in its `source` in [`.claude-plugin/marketplace.json`](../.claude-plugin/marketplace.json)), so a change its authors push reaches no machine until someone has read it. CI fails on an entry without a pin. To update:
 

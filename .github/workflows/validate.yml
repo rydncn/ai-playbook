@@ -62,6 +62,9 @@ jobs:
       - name: Test the lint-ratchet template
         run: node --test templates/lint-ratchet/check-lint-ratchet.test.js
 
+      - name: Test the playbook plugin's hook
+        run: node --test plugins/playbook/hooks/behind.test.mjs
+
       - name: Test the hooks template
         run: node --test templates/hooks/hooks.test.mjs
 

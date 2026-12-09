@@ -94,3 +94,47 @@ test("the body closes the slice's issue and no other", () => {
     "Closes #7\n\nThis closes nothing.\n",
   );
 });
+
+test("the gate, the publish check and the one-way-paths template list the same one-way paths", async () => {
+  const { readFileSync } = await import("node:fs");
+  const gate = await import("../review-gate/gate.mjs");
+  const listed = parsePaths(
+    readFileSync(
+      new URL("../review-gate/one-way-paths", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.deepEqual([...gate.DEFAULT_ONE_WAY].sort(), [...listed].sort());
+  assert.deepEqual([...DEFAULT_ONE_WAY].sort(), [...listed].sort());
+});
+
+test("every check script and the configuration a check reads are refused or one-way", () => {
+  const scripts = [
+    "scripts/check-rules.js",
+    "scripts/check-lint-ratchet.js",
+    "scripts/check-criteria.mjs",
+    "scripts/review-outcomes.mjs",
+    "scripts/audit.mjs",
+    "eslint.config.mjs",
+    "apps/web/eslint.config.js",
+    ".eslintrc.json",
+  ];
+  for (const f of scripts)
+    assert.ok(
+      check([f], "one-way").some((p) => p.includes(f)),
+      `${f} is refused even for a one-way slice`,
+    );
+  const data = [
+    "scripts/rules.json",
+    "scripts/audit-allowlist.json",
+    "eslint-baseline.json",
+    ".gitleaksignore",
+    ".npmrc",
+    "pnpm-lock.yaml",
+  ];
+  for (const f of data)
+    assert.ok(
+      check([f]).some((p) => p.includes(f)),
+      `${f} is refused for a two-way slice`,
+    );
+});

@@ -2,7 +2,7 @@
 
 Permission prompts are one guardrail; where the agent runs is the other. The more the environment limits, the less each prompt has to, and the more the agent can be left to work.
 
-## Three levels
+## Four levels
 
 | Level                    | What limits the agent                                                                                | Use it for                                                    |
 | ------------------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -64,7 +64,7 @@ for p in playbook superpowers pocock-extras security-audit; do
 done
 # Plus each stack or optional plugin the project enables, for example:
 # claude plugin install break-ui@ai-playbook
-# claude plugin marketplace add expo/skills && claude plugin install expo@expo-plugins
+# claude plugin install expo@ai-playbook
 
 claude plugin list
 ```

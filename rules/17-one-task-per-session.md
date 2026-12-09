@@ -8,7 +8,7 @@ Each task starts in a fresh session (`/clear`, or a new session), and a session 
 
 ## Why
 
-Performance falls as the context fills: the instructions loaded at the start compete with everything read since. The cheapest way to keep a context small is not to fill it with unrelated work, which is what Anthropic's own guidance recommends ([best practices](https://code.claude.com/docs/en/best-practices#manage-context-aggressively)): `/clear` between tasks, subagents for investigation, and a fresh session after repeated corrections.
+Performance falls as the context fills: the instructions loaded at the start compete with everything read since. The cheapest way to keep a context small is not to fill it with unrelated work, which is what Anthropic's own guidance recommends ([best practices](https://code.claude.com/docs/en/best-practices#keep-cost-and-context-down)): `/clear` between tasks, subagents for investigation, and a fresh session after repeated corrections.
 
 This rule used to set a fixed budget of about 100,000 tokens per session, warned by a hook, with a handoff instead of compaction. It was a practitioner's threshold, not a measured one; it went against the tool's own guidance and nagged during long single-task runs (a review, an audit, a mutation run) where stopping would have cost more than carrying on. So the budget is gone, and what's left is the part the guidance agrees with, with a reminder only at the point a second task arrives.
 

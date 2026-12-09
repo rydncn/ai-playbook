@@ -7,7 +7,7 @@
   },
   "commands": {
     "test": "npm run test:ci",
-    "testChanged": "npx jest --onlyChanged",
+    "testChanged": "npx jest --changedSince=origin/main",
     "e2e": "npm run e2e",
     "lint": "npm run lint",
     "typecheck": "npm run typecheck"

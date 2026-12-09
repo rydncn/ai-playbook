@@ -10,12 +10,12 @@
 // from the base branch, so a pull request can't take itself off the list.
 // Either one saying one-way makes it one-way.
 //
-// A person approves by either of:
-// - an approving review on the current head commit, by a login in
-//   HUMAN_APPROVERS;
-// - the `human-approved` label, added by a login in HUMAN_APPROVERS. The
-//   review workflow removes the label on every push, so it always means
-//   "approved since the last commit".
+// A person approves this commit, by a login in HUMAN_APPROVERS, with either:
+// - an approving review on the current head commit;
+// - a review of any kind (a comment will do, for an author who can't approve
+//   their own pull request) whose text says "Approved <sha>", naming the head
+//   commit by at least seven characters. Naming it ties the approval to the
+//   commit the person read: a commit pushed after it isn't approved.
 // A person's approval also overrides must-fix findings: that is the ruling
 // the review brief asks for when a finding is wrong.
 //
@@ -25,25 +25,50 @@
 import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-export const APPROVAL_LABEL = "human-approved";
+/** "Approved <sha>" in a review's text: the commit the person read. */
+export const APPROVAL_TEXT = /\bapproved?\s+([0-9a-f]{7,40})\b/gi;
 
-/** The one-way paths used when the base branch has no list of its own. */
+/**
+ * The one-way paths used when the base branch has no list of its own: the
+ * one-way-paths template without its examples. A test keeps them the same.
+ */
 export const DEFAULT_ONE_WAY = [
-  ".claude/**",
+  ".claude",
   ".mcp.json",
   "**/CLAUDE.md",
   "**/AGENTS.md",
-  ".github/**",
-  ".devcontainer/**",
-  "**/migrations/**",
+  ".github",
+  ".devcontainer",
+  "scripts/review-gate.mjs",
+  "scripts/review-outcomes.mjs",
+  "scripts/check-*.mjs",
+  "scripts/check-*.js",
+  "scripts/claim.mjs",
+  "scripts/publish-check.mjs",
+  "scripts/audit.mjs",
+  "scripts/audit-allowlist.json",
+  "scripts/rules.json",
+  "eslint-baseline.json",
+  ".gitleaksignore",
+  "**/eslint.config.*",
+  "**/.eslintrc*",
+  "**/playwright.config.*",
+  "**/vitest.config.*",
+  "**/vitest.workspace.*",
+  "**/jest.config.*",
+  "**/conftest.py",
+  "pytest.ini",
+  ".npmrc",
   "package.json",
   "package-lock.json",
+  "pnpm-lock.yaml",
+  "yarn.lock",
   "go.mod",
   "go.sum",
   "pyproject.toml",
   "uv.lock",
-  "Dockerfile",
   "**/Dockerfile",
+  "**/migrations",
 ];
 
 /** A glob (`**`, `*`, `?`) as a regular expression over a repository path. */
@@ -113,24 +138,52 @@ export function oneWayFiles(files, globs) {
 export const VERDICT_MARKER = "<!-- review-gate-verdict";
 
 /**
- * The text of the verdict the review workflow recorded for this commit: the
- * JSON in the latest comment by github-actions[bot] marked with the commit.
- * Only the workflow's own token posts as that account, so neither the pull
- * request's author nor the reviewer can write one.
+ * The verdicts recorded on the pull request for this commit, newest first:
+ * { runId, text } from each comment by github-actions[bot] that carries the
+ * marker, the head commit and the run that posted it. Any workflow in the
+ * repository posts as that account, so a comment proves nothing on its own:
+ * the gate takes one only after trustedRun() accepts the run it names.
  */
-export function recordedVerdict(comments, head) {
-  const mark = `${VERDICT_MARKER} ${head} -->`;
-  const c = comments
-    .filter(
-      (c) =>
-        c.user?.login === "github-actions[bot]" && c.body?.startsWith(mark),
-    )
-    .at(-1);
-  if (!c) return "";
-  return c.body
-    .slice(mark.length)
-    .replace(/```(json)?/g, "")
-    .trim();
+export function recordedVerdicts(comments, head) {
+  const mark = new RegExp(`^${VERDICT_MARKER} ${head} run=(\\d+) -->`);
+  return comments
+    .filter((c) => c.user?.login === "github-actions[bot]")
+    .map((c) => ({ c, m: c.body?.match(mark) }))
+    .filter(({ m }) => m)
+    .map(({ c, m }) => ({
+      runId: m[1],
+      text: c.body
+        .slice(m[0].length)
+        .replace(/```(json)?/g, "")
+        .trim(),
+    }))
+    .reverse();
+}
+
+/**
+ * Whether a workflow run is the review workflow reviewing this commit: the
+ * same workflow file as the gate's own run, on a pull_request event, for the
+ * head commit. A workflow pushed on another branch has another file or event.
+ */
+export function trustedRun(run, { head, workflowPath }) {
+  if (!run || !workflowPath) return false;
+  return (
+    run.path?.split("@")[0] === workflowPath &&
+    run.event === "pull_request" &&
+    run.head_sha === head
+  );
+}
+
+/**
+ * Which verdict the gate decides on. When the review ran in this run, its
+ * own output, and nothing else: a failed or empty review is no verdict. When
+ * it didn't run (the run was started by a person's review), the newest
+ * recorded verdict from a trusted run.
+ */
+export function chooseVerdict({ reviewResult, sameRun, recorded }) {
+  if (reviewResult === "skipped") return recorded ?? "";
+  if (reviewResult === "success") return sameRun ?? "";
+  return "";
 }
 
 /** The verdict from the review's structured output, or an error. */
@@ -151,9 +204,10 @@ export function parseVerdict(text) {
 
 /**
  * Whether a person in the approvers list approved the head commit: an
- * approving review on it, or the approval label, added by them, still on.
+ * approving review on it, or a review whose text says "Approved <sha>" for
+ * it. Either only from a person, never a bot.
  */
-export function approval({ head, reviews, labels, labelEvents, approvers }) {
+export function approval({ head, reviews, approvers }) {
   const ok = (user) =>
     user && user.type !== "Bot" && approvers.includes(user.login.toLowerCase());
   const byReview = reviews.find(
@@ -161,13 +215,16 @@ export function approval({ head, reviews, labels, labelEvents, approvers }) {
   );
   if (byReview)
     return `approved by ${byReview.user.login} on ${head.slice(0, 7)}`;
-  if (labels.includes(APPROVAL_LABEL)) {
-    const added = labelEvents
-      .filter((e) => e.event === "labeled" && e.label?.name === APPROVAL_LABEL)
-      .at(-1);
-    if (added && ok(added.actor))
-      return `labelled ${APPROVAL_LABEL} by ${added.actor.login} since the last push`;
-  }
+  const named = reviews.find(
+    (r) =>
+      (r.state === "APPROVED" || r.state === "COMMENTED") &&
+      ok(r.user) &&
+      [...(r.body ?? "").matchAll(APPROVAL_TEXT)].some((m) =>
+        head.startsWith(m[1].toLowerCase()),
+      ),
+  );
+  if (named)
+    return `approved by ${named.user.login}, naming ${head.slice(0, 7)}`;
   return null;
 }
 
@@ -228,7 +285,7 @@ export function decide({ verdictText, files, globs, approvers, ...rest }) {
     pass: false,
     lines: [
       ...lines,
-      `Fail: ${why}. A person in HUMAN_APPROVERS approves this commit, or adds the ${APPROVAL_LABEL} label.`,
+      `Fail: ${why}. A person in HUMAN_APPROVERS approves this commit: an approving review, or a review that says "Approved ${rest.head.slice(0, 7)}".`,
     ],
   };
 }
@@ -272,12 +329,31 @@ async function main() {
     (f) => f.filename,
   );
   const reviews = await github(`/repos/${repo}/pulls/${pr}/reviews`, token);
-  const comments = await github(`/repos/${repo}/issues/${pr}/comments`, token);
-  const verdictText =
-    process.env.REVIEW_RESULT === "failure"
-      ? ""
-      : recordedVerdict(comments, head);
-  const labelEvents = await github(`/repos/${repo}/issues/${pr}/events`, token);
+  const reviewResult = process.env.REVIEW_RESULT ?? "";
+  let recorded = null;
+  if (reviewResult === "skipped") {
+    // GITHUB_WORKFLOW_REF is owner/repo/.github/workflows/x.yml@ref: this
+    // run's own workflow file, which is also the review's.
+    const workflowPath = (process.env.GITHUB_WORKFLOW_REF ?? "")
+      .split("@")[0]
+      .slice(repo.length + 1);
+    const comments = await github(
+      `/repos/${repo}/issues/${pr}/comments`,
+      token,
+    );
+    for (const { runId, text } of recordedVerdicts(comments, head)) {
+      const run = await github(`/repos/${repo}/actions/runs/${runId}`, token);
+      if (trustedRun(run, { head, workflowPath })) {
+        recorded = text;
+        break;
+      }
+    }
+  }
+  const verdictText = chooseVerdict({
+    reviewResult,
+    sameRun: process.env.REVIEW_VERDICT,
+    recorded,
+  });
   const listed = await github(
     `/repos/${repo}/contents/.github/one-way-paths?ref=${pull.base.sha}`,
     token,
@@ -304,8 +380,6 @@ async function main() {
     approvers,
     head,
     reviews,
-    labels: pull.labels.map((l) => l.name),
-    labelEvents,
   });
   const summary = process.env.GITHUB_STEP_SUMMARY;
   const text = ["## Review gate", "", ...lines].join("\n");

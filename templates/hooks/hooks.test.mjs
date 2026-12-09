@@ -160,7 +160,7 @@ test("after-edit checks the files a shell command changed, and only those", () =
   const old = new Date(Date.now() - 60_000);
   utimesSync(path.join(dir, "src", "a.ts"), old, old);
   const { calls, hook } = shellRun(dir, {
-    git: { status: 0, output: " M src/a.ts\n?? src/b.ts\n D src/gone.ts\n" },
+    git: { status: 0, output: " M src/a.ts\0?? src/b.ts\0 D src/gone.ts\0" },
     eslint: { status: 1, output: "1:1 error no-non-null-assertion" },
   });
   assert.equal(hook("PreToolUse").code, 0);
@@ -177,10 +177,48 @@ test("after-edit checks the files a shell command changed, and only those", () =
   );
 });
 
+test("after-edit checks files with names git would quote, and renamed files by their new name", () => {
+  const dir = project({ bins: ["prettier", "eslint"] });
+  const { calls, hook } = shellRun(dir, {
+    git: {
+      status: 0,
+      output: "?? src/café.ts\0R  src/new name.ts\0src/old.ts\0",
+    },
+  });
+  hook("PreToolUse");
+  writeFileSync(path.join(dir, "src", "café.ts"), "export {};\n");
+  writeFileSync(path.join(dir, "src", "new name.ts"), "export {};\n");
+  assert.equal(hook("PostToolUse").code, 0);
+  const linted = calls
+    .filter((c) => c[0] === "eslint")
+    .flatMap((c) => c.slice(1).filter((a) => a.endsWith(".ts")))
+    .map((a) => path.basename(a))
+    .sort();
+  assert.deepEqual(linted, ["café.ts", "new name.ts"]);
+});
+
+test("after-edit lints the files a shell command changed in one ESLint run", () => {
+  const dir = project({ bins: ["prettier", "eslint"] });
+  const { calls, hook } = shellRun(dir, {
+    git: { status: 0, output: "?? src/x.ts\0?? src/y.ts\0?? src/z.ts\0" },
+    eslint: { status: 1, output: "src/y.ts 1:1 error no-undef" },
+  });
+  hook("PreToolUse");
+  for (const f of ["x", "y", "z"])
+    writeFileSync(path.join(dir, "src", `${f}.ts`), "export {};\n");
+  const result = hook("PostToolUse");
+  assert.equal(result.code, 2);
+  assert.match(result.stderr, /no-undef/);
+  const eslintRuns = calls.filter((c) => c[0] === "eslint");
+  assert.equal(eslintRuns.length, 1);
+  assert.equal(eslintRuns[0].filter((a) => a.endsWith(".ts")).length, 3);
+  assert.equal(calls.filter((c) => c[0] === "prettier").length, 1);
+});
+
 test("after-edit checks nothing after a shell command when it saw no start, or nothing changed", () => {
   const dir = project({ bins: ["prettier", "eslint"] });
   const { calls, hook } = shellRun(dir, {
-    git: { status: 0, output: " M src/a.ts\n" },
+    git: { status: 0, output: " M src/a.ts\0" },
   });
   assert.equal(hook("PostToolUse").code, 0, "no start recorded");
   const old = new Date(Date.now() - 60_000);
@@ -266,6 +304,42 @@ test("before-stop does nothing when no files changed", () => {
   const { calls, exec } = recorder({ git: { status: 0, output: "" } });
   assert.equal(beforeStop({}, { projectDir: dir, exec }), null);
   assert.equal(calls.filter((c) => c[0] === "npm").length, 0);
+});
+
+test("before-stop checks a turn that committed its changes, once HEAD has moved", () => {
+  const dir = project({ scripts: { typecheck: "tsc" } });
+  const results = {
+    "git status --porcelain": { status: 0, output: "" },
+    "git rev-parse HEAD": { status: 0, output: "1111111\n" },
+    typecheck: { status: 2, output: "src/a.ts(1,1): error TS2322" },
+  };
+  const { calls, exec } = recorder(results);
+  const npmRuns = () => calls.filter((c) => c[0] === "npm").length;
+  // The first stop on a clean tree records where HEAD is, and checks nothing.
+  assert.equal(beforeStop({}, { projectDir: dir, exec }), null);
+  assert.equal(npmRuns(), 0);
+  // Claude commits a type error: the tree is clean again, but HEAD moved.
+  results["git rev-parse HEAD"] = { status: 0, output: "2222222\n" };
+  const result = beforeStop({}, { projectDir: dir, exec });
+  assert.equal(result?.decision, "block");
+  assert.match(result.reason, /TS2322/);
+  assert.equal(npmRuns(), 1);
+});
+
+test("before-stop doesn't check a clean tree twice at the same HEAD", () => {
+  const dir = project({ scripts: { typecheck: "tsc" } });
+  const results = {
+    "git status --porcelain": { status: 0, output: "" },
+    "git rev-parse HEAD": { status: 0, output: "1111111\n" },
+  };
+  const { calls, exec } = recorder(results);
+  const npmRuns = () => calls.filter((c) => c[0] === "npm").length;
+  beforeStop({}, { projectDir: dir, exec });
+  results["git rev-parse HEAD"] = { status: 0, output: "2222222\n" };
+  assert.equal(beforeStop({}, { projectDir: dir, exec }), null);
+  assert.equal(npmRuns(), 1);
+  assert.equal(beforeStop({}, { projectDir: dir, exec }), null);
+  assert.equal(npmRuns(), 1, "nothing new since the passing run");
 });
 
 test("before-stop lets Claude stop on the second attempt, so it can't loop", () => {

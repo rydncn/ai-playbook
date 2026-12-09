@@ -121,7 +121,7 @@ function afterShell(input, options) {
 
   const status = exec(
     "git",
-    ["status", "--porcelain", "--untracked-files=all"],
+    ["status", "--porcelain", "-z", "--untracked-files=all"],
     projectDir,
   );
   if (status.status !== 0) return { code: 0 };
@@ -134,11 +134,7 @@ function afterShell(input, options) {
     }
   });
 
-  const reports = [];
-  for (const file of touched.slice(0, MAX_SHELL_FILES)) {
-    const result = checkFile(file, options);
-    if (result.code !== 0) reports.push(result.stderr);
-  }
+  const reports = checkFiles(touched, options);
   if (reports.length === 0) return { code: 0 };
   return {
     code: 2,
@@ -146,38 +142,110 @@ function afterShell(input, options) {
   };
 }
 
-/** The paths in `git status --porcelain` output, renamed ones by their new name. */
+/**
+ * The paths in `git status --porcelain -z` output, renamed ones by their new
+ * name. With -z, git never quotes a name (non-ASCII, spaces), and a rename's
+ * old name follows as its own entry.
+ */
 function changedPaths(porcelain) {
-  return porcelain
-    .split("\n")
-    .filter(
-      (line) => line.length > 3 && !line.startsWith("D ") && line[1] !== "D",
-    )
-    .map((line) => line.slice(3).split(" -> ").at(-1))
-    .filter((file) => !file.startsWith('"'));
+  const entries = porcelain.split("\0");
+  const out = [];
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
+    if (entry.length <= 3) continue;
+    const xy = entry.slice(0, 2);
+    if (xy[0] === "R" || xy[0] === "C") i++; // skip the old name
+    if (xy[0] === "D" || xy[1] === "D") continue;
+    out.push(entry.slice(3));
+  }
+  return out;
+}
+
+/**
+ * Checks the files a shell command changed. With the project's own checks,
+ * each file as after an edit; with the npm defaults, one Prettier run and one
+ * ESLint run over them all, so many files fit in the hook's time limit.
+ */
+function checkFiles(files, options) {
+  const { projectDir, exec = defaultExec, windows = WINDOWS } = options;
+  let checks;
+  try {
+    checks = loadChecks(projectDir);
+  } catch (error) {
+    return [`${error.message}\n`];
+  }
+  const reports = [];
+  if (checks?.afterEdit) {
+    for (const file of files.slice(0, MAX_SHELL_FILES)) {
+      const result = checkFile(file, options);
+      if (result.code !== 0) reports.push(result.stderr);
+    }
+    return reports;
+  }
+
+  const format = [];
+  const lint = [];
+  for (const file of files) {
+    const t = target(file, options);
+    if (t.error) reports.push(t.error);
+    if (!t.absolute) continue;
+    const arg = quoted(t.absolute, windows);
+    if (FORMAT_EXTENSIONS.has(t.extension)) format.push(arg);
+    if (LINT_EXTENSIONS.has(t.extension))
+      lint.push({ arg, relative: t.relative });
+  }
+  const prettier = localBin(projectDir, "prettier");
+  if (prettier && format.length > 0)
+    exec(
+      quoted(prettier, windows),
+      ["--write", "--log-level", "warn", "--ignore-unknown", ...format],
+      projectDir,
+    );
+  const eslint = localBin(projectDir, "eslint");
+  if (eslint && lint.length > 0) {
+    const run = exec(
+      quoted(eslint, windows),
+      ["--no-warn-ignored", "--max-warnings", "0", ...lint.map((l) => l.arg)],
+      projectDir,
+    );
+    if (run.status !== 0)
+      reports.push(
+        `ESLint found problems in ${lint.map((l) => l.relative).join(", ")}. ${FIX_HINT}\n${run.output.slice(-MAX_OUTPUT)}`,
+      );
+  }
+  return reports;
+}
+
+/**
+ * Where a file is, if the edit checks should look at it: { absolute,
+ * relative, extension }, { error } for a path they refuse, or {} to skip.
+ */
+function target(filePath, { projectDir, windows = WINDOWS }) {
+  if (typeof filePath !== "string" || filePath === "") return {};
+  const absolute = path.resolve(projectDir, filePath);
+  const relative = path.relative(projectDir, absolute);
+  if (relative.startsWith("..") || path.isAbsolute(relative)) return {};
+  if (relative.split(path.sep).includes("node_modules")) return {};
+  if (!existsSync(absolute)) return {};
+  if (windows && CMD_SPECIAL.test(absolute))
+    return {
+      error: `${relative} wasn't checked: its path has a character the Windows shell acts on (& | < > ^ % ! " ( ) or a backtick). Rename the file.\n`,
+    };
+  return {
+    absolute,
+    relative,
+    extension: path.extname(absolute).toLowerCase(),
+  };
 }
 
 function checkFile(
   filePath,
   { projectDir, exec = defaultExec, windows = WINDOWS },
 ) {
-  if (typeof filePath !== "string" || filePath === "") return { code: 0 };
-
-  const absolute = path.resolve(projectDir, filePath);
-  const relative = path.relative(projectDir, absolute);
-  if (relative.startsWith("..") || path.isAbsolute(relative))
-    return { code: 0 };
-  if (relative.split(path.sep).includes("node_modules")) return { code: 0 };
-  if (!existsSync(absolute)) return { code: 0 };
-
-  if (windows && CMD_SPECIAL.test(absolute)) {
-    return {
-      code: 2,
-      stderr: `${relative} wasn't checked: its path has a character the Windows shell acts on (& | < > ^ % ! " ( ) or a backtick). Rename the file.\n`,
-    };
-  }
-
-  const extension = path.extname(absolute).toLowerCase();
+  const t = target(filePath, { projectDir, windows });
+  if (t.error) return { code: 2, stderr: t.error };
+  if (!t.absolute) return { code: 0 };
+  const { absolute, relative, extension } = t;
   const fileArg = quoted(absolute, windows);
 
   let checks;

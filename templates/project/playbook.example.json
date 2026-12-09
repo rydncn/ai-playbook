@@ -3,7 +3,7 @@
   "tickets": { "source": "github" },
   "commands": {
     "test": "npm test",
-    "testChanged": "npx vitest run --changed",
+    "testChanged": "npx vitest run --changed origin/main",
     "integration": "npm run test:db",
     "e2e": "npx playwright test",
     "coverage": "npx vitest run --coverage",
