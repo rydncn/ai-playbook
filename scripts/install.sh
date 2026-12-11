@@ -39,13 +39,9 @@ else
   claude plugin marketplace add "$MARKETPLACE_SOURCE"
 fi
 
-FAILED=()
-# The default set. Every other plugin is optional: see docs/setup.md.
-for plugin in playbook; do
-  claude plugin install "$plugin@ai-playbook" || FAILED+=("$plugin")
-done
-if [ ${#FAILED[@]} -gt 0 ]; then
-  echo "! These failed to install: ${FAILED[*]}. Re-run this script, or install them from /plugin."
+# The default set is the playbook plugin. Every other plugin is optional: see docs/setup.md.
+if ! claude plugin install "playbook@ai-playbook"; then
+  echo "! The playbook plugin failed to install. Re-run this script, or install it from /plugin."
 fi
 
 echo
