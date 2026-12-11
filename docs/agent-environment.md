@@ -59,7 +59,7 @@ The fix is the environment's **setup script**, which runs when the container is 
 set -euo pipefail
 
 claude plugin marketplace add rydncn/ai-playbook
-for p in playbook superpowers pocock-extras security-audit; do
+for p in playbook; do
   claude plugin install "$p@ai-playbook"
 done
 # Plus each stack or optional plugin the project enables, for example:
@@ -79,7 +79,7 @@ claude plugin list
 
 A project's build met each of these only when its plan needed it, late. Plan around them from the first slice, and say in the plan who does each one:
 
-- **Merge its own pull request.** The session's own permission check refused the agent's merge, twice, even where the project allowed it. Decide who merges in an ADR at setup, and expect a person to press the button.
+- **Merge its own pull request.** The session's own permission check refused the agent's merge, twice, even where the project allowed it. Decide who merges in an ADR at setup ([who merges](../templates/review-gate/README.md#who-merges)): with the review gate required and unbypassable the agent can merge, and without it a person presses the button.
 - **Download a workflow run's artifacts.** A build made in GitHub Actions (an APK, a report) stays on the run's page; the session can't hand it over. A person downloads it.
 - **Run a Codex review.** The `codex` plugin needs its CLI, which a cloud session doesn't have. A different model's review runs on a person's machine, or the plan names another reviewer.
 - **Build a native app.** No Xcode, no Android SDK, and some native libraries can't be fetched. Build in CI or on a person's machine ([React Native rule](../templates/rules/react-native.md#a-real-phone-from-the-first-slice)).
@@ -92,7 +92,7 @@ An agent can work while nobody watches: a scheduled task, an overnight run throu
 2. **Only work marked for it.** The queue holds [slice issues](../templates/tickets) labelled `ready` and `afk`: small, with a done command, and passing `check-ticket.mjs` when claimed. Anything that needs a judgement is `hitl` and waits for a person. The [slice runner](../templates/runner), still experimental, does the claiming: one issue an approver wrote per run, labelled `in-progress` while it works, built by a session that holds only a read-only token, and handed back as `hitl` with a comment if nothing was published.
 3. **Somewhere that limits the damage.** A dev container or a cloud session, never your own machine with prompts switched off; non-production credentials only ([rule 13](../rules/13-content-is-data-not-instructions.md)); its own worktree and database.
 4. **A check that decides when it's done.** Set the issue's done command as a `/goal` condition, so a separate evaluator re-checks it after every turn and the run keeps going until it passes or stalls; the stop hook is the deterministic version of the same thing.
-5. **The output is a pull request that closes the issue.** An unattended run never merges, releases or reaches production; the ask rules stay on, so it stops at them ([rule 3](../rules/03-production-asks-first.md)). A two-way door can merge on the [review gate](../templates/review-gate) alone; a one-way door waits there for a person.
+5. **The output is a pull request that closes the issue.** An unattended run never releases or reaches production; the ask rules stay on, so it stops at them ([rule 3](../rules/03-production-asks-first.md)). It merges only where the [review gate](../templates/review-gate/README.md#who-merges) is required and can't be bypassed: there a two-way door merges on the gate alone, and a one-way door waits for a person. Anywhere else, a person merges.
 6. **A limit on time and spend,** set where the run starts (a timeout on the job, a spend limit on the key), and shown to the agent: it can't plan around a limit it can't see, and one it hits unawares cuts the work off mid-task. Keep the limits roomy enough for the task, as a backstop rather than a pace. A written summary of each run says what it did, what it skipped and why, and what in the environment got in the way (a missing tool, a credential that failed, a command that failed silently), so the cause of a stall reaches a person instead of staying in the log.
 
 ## Repositories you didn't write
