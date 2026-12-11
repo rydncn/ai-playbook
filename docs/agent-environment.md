@@ -59,7 +59,7 @@ The fix is the environment's **setup script**, which runs when the container is 
 set -euo pipefail
 
 claude plugin marketplace add rydncn/ai-playbook
-for p in playbook superpowers pocock-extras security-audit; do
+for p in playbook; do
   claude plugin install "$p@ai-playbook"
 done
 # Plus each stack or optional plugin the project enables, for example:
@@ -79,7 +79,7 @@ claude plugin list
 
 A project's build met each of these only when its plan needed it, late. Plan around them from the first slice, and say in the plan who does each one:
 
-- **Merge its own pull request.** The session's own permission check refused the agent's merge, twice, even where the project allowed it. Decide who merges in an ADR at setup, and expect a person to press the button.
+- **Merge its own pull request.** The session's own permission check refused the agent's merge, twice, even where the project allowed it. Decide who merges in an ADR at setup ([who merges](../templates/review-gate/README.md#who-merges)): with the review gate required and unbypassable the agent can merge, and without it a person presses the button.
 - **Download a workflow run's artifacts.** A build made in GitHub Actions (an APK, a report) stays on the run's page; the session can't hand it over. A person downloads it.
 - **Run a Codex review.** The `codex` plugin needs its CLI, which a cloud session doesn't have. A different model's review runs on a person's machine, or the plan names another reviewer.
 - **Build a native app.** No Xcode, no Android SDK, and some native libraries can't be fetched. Build in CI or on a person's machine ([React Native rule](../templates/rules/react-native.md#a-real-phone-from-the-first-slice)).

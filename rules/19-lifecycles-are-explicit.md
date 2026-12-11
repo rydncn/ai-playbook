@@ -4,13 +4,13 @@
 
 ## Rule
 
-Anything that moves through stages has one status field with a fixed set of values: an order, a moderation item, a session, a subscription, a screen's start-up flow. In the database, an enum or a `CHECK` constraint; in code, a union of named states, each carrying only the data that state has. Changes go through one function per lifecycle, which checks the current state and refuses a move the lifecycle doesn't allow.
+Anything that moves through stages has one status field with a fixed set of values: an order, a moderation item, a session, a subscription, a screen's start-up flow. In the database, an enum or a `CHECK` constraint; in code, a union of named states, each carrying only the data that state has. Changes go through one function per lifecycle, which checks the current state and refuses a move the lifecycle doesn't allow. Where the record has dates, that function checks them too: a move that made sense when the record was created may not today.
 
 A condition derived from that state, such as "active", "visible" or "due", is defined once: a view, a database function or one domain function that every reader uses. A move that happens with time, such as expiry, is made by a scheduled job or computed inside that one definition, never left for each query to work out. Every lifecycle has a table of states and actions, and a test that walks it.
 
 ## Why
 
-When a lifecycle lives in several booleans and timestamps, every reader has to rebuild it, and the copies drift. In one production codebase reviewed for this playbook, an expiry time was checked by the public map and not by an organisation's dashboard, so the two disagreed about which items were active, and nothing failed. Separate fields also make impossible combinations representable (loaded and still loading; ended but awaiting a reminder), and the code meets them in an order nobody designed for. Agents make this worse: adding one flag or one timestamp looks like a small, local change, so they reach for it every time, and no single change shows the state machine it is building.
+When a lifecycle lives in several booleans and timestamps, every reader has to rebuild it, and the copies drift. In one production codebase reviewed for this playbook, an expiry time was checked by the public map and not by an organisation's dashboard, so the two disagreed about which items were active, and nothing failed. Separate fields also make impossible combinations representable (loaded and still loading; ended but awaiting a reminder), and the code meets them in an order nobody designed for. In the [ablation trial](../docs/trials/ablation.md#results), two of six builds let an owner approve a loan whose dates had already passed, and then charged the borrower a late fee for the owner's delay: each checked the loan's state, and nothing checked its dates. Agents make this worse: adding one flag or one timestamp looks like a small, local change, so they reach for it every time, and no single change shows the state machine it is building.
 
 ## How to enforce it
 
