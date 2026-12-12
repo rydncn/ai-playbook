@@ -1,6 +1,6 @@
 # My setup
 
-How the rules and verification in this repository are installed on my machines. This repository is a Claude Code plugin marketplace, so a change pushed here reaches every machine that has auto-update on, and each project's own knowledge stays in that project's `CLAUDE.md` and `.claude/rules/`.
+How the rules and verification in this repository are installed on my machines. This repository is a Claude Code plugin marketplace, so a change merged here reaches each of my machines that has auto-update on, and each project's own knowledge stays in that project's `CLAUDE.md` and `.claude/rules/`.
 
 ## Plugins
 

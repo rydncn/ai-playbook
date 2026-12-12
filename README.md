@@ -9,7 +9,7 @@ Most of the rules began as a mistake an agent made in real work, and each says w
 
 ## The core
 
-Start with these. They were in place when the playbook's one controlled trial ran, and that build scored 15 of 20 against plain Claude Code's 13 and avoided its worst defect (silently storing a payment as income), at about five times the working time ([changelog](CHANGELOG.md#2026-11-12--after-dfc984a-what-the-third-trial-taught)).
+Start with these. In the playbook's [ablation trial](docs/trials/ablation.md#results), a build given only these caught all 16 planted regressions in both of its runs, against 14 for plain Claude Code, at about 3 to 4 times the cost per criterion. That is what the trial shows the core adds: tests that fail when the behaviour breaks. The number of must-fix bugs a blind review found did not separate the two; it varied more between two runs of the core than between the core and plain Claude Code. One or two runs of each is evidence, not proof.
 
 - **[The rules](#rules):** nineteen, each with why it matters and how it's enforced.
 - **[`REVIEW.md`](templates/REVIEW.md):** the brief every review gets, with five questions asked by name.
@@ -22,7 +22,7 @@ Start with these. They were in place when the playbook's one controlled trial ra
 
 ## Optional, not yet measured
 
-These came after that trial. Each is tested as code, but no trial has yet shown it pays for itself; the [ablation trial](docs/trials/ablation.md) is designed to find out. Take one if you want what it does, and expect it may change.
+These are newer than the core. Each is tested as code, but no trial has yet shown it pays for itself: in the [ablation trial](docs/trials/ablation.md#what-went-wrong-in-the-run) the review gate never ran and the slice runner was never set up. Take one if you want what it does, and expect it may change.
 
 - **The [review gate](templates/review-gate)** and its [outcomes report](templates/review-gate/outcomes.mjs): a required check that holds must-fix findings and one-way doors for a person's approval.
 - **[Agent-ready tickets](templates/tickets)**, with `/playbook:design` and `/playbook:slices` to write them, and the [criteria check](templates/criteria) that each criterion has a passing test.
@@ -95,13 +95,22 @@ Not all of this pays for itself on every project, so pick the level that fits an
 
 [VERIFICATION.md](VERIFICATION.md) starts with [the path](VERIFICATION.md#the-path): which plugin's skill does each step, from design to merge. It then sets out each step from a written design to a merged change: a plan of test-first tasks, each stating how its effect will be observed; checks in the agent's loop and in CI; independent review by a second model; guardrails on the agent; and capturing what went wrong. [docs/agent-environment.md](docs/agent-environment.md) covers where the agent runs: the sandbox, dev containers and parallel sessions in worktrees.
 
+## What this assumes
+
+I built this with a hosted model and GitHub, and it shows. If your code can't leave your network, read this first.
+
+- **The agent sends what it reads to its model provider.** Claude Code sends the files, command output and prompts of a session to whichever endpoint it is configured for. Nothing here changes that; the playbook limits what a session can reach ([rule 13](rules/13-content-is-data-not-instructions.md)), not where the model runs.
+- **Two templates call a model from CI:** the [automatic review](templates/claude-review.yml) and the [slice runner](templates/runner). Each sends the code it reads to the Claude API. Leave them out and nothing else in CI calls a model.
+- **The optional second-model review sends code to a second provider.** The `codex` plugin sends the diff it reviews to OpenAI. It is off by default; where code may go to one provider only, leave it off and have a person read the one-way doors.
+- **The rest is plain files.** The rules, the design, plan and review templates, the hooks and the check scripts are Markdown, Node and Python that call no model. The only services they reach are the project's own: its package registry, and its code host or ticket tracker where a check reads a pull request or an issue. They don't depend on which agent writes the code, or on there being one: [VERIFICATION.md](VERIFICATION.md#the-path) says how to follow each step by hand. I have only run them with Claude Code, on GitHub.
+
 ## Templates
 
 [`templates/README.md`](templates/README.md) lists every template: a project's `CLAUDE.md`, rules, ADRs, designs and plans, slice tickets, the hooks, CI, the review gate and the checks. [docs/new-project.md](docs/new-project.md) sets out the order to apply them in on a new project.
 
 ## Setup
 
-The repository is a Claude Code plugin marketplace, so a change pushed here reaches every machine with auto-update on. My own `playbook` plugin sets up or audits a project against these rules. [Superpowers](https://github.com/obra/superpowers), Matt Pocock's skills, Cloudflare's security audit and Codex are listed but optional: the [ablation trial](docs/trials/ablation.md#results) found the core did as well without them, at half the cost. Stack-specific skills (Expo, Supabase, React, React Native) are enabled per project. [docs/setup.md](docs/setup.md) lists each plugin, what it runs on your machine, and how to install the lot.
+The repository is a Claude Code plugin marketplace. My own machines have auto-update on, so a change merged here reaches them; that makes this repository part of their supply chain, which is why `main` takes changes only through a pull request with its checks passing, and why every third-party plugin is pinned to a commit. If you install it, leave auto-update off and update on purpose, after reading what changed. My own `playbook` plugin sets up or audits a project against these rules. [Superpowers](https://github.com/obra/superpowers), Matt Pocock's skills, Cloudflare's security audit and Codex are listed but optional: the [ablation trial](docs/trials/ablation.md#results) found the core did as well without them, at half the cost. Stack-specific skills (Expo, Supabase, React, React Native) are enabled per project. [docs/setup.md](docs/setup.md) lists each plugin, what it runs on your machine, and how to install the lot.
 
 The full install is my own setup. The templates and rules stand alone: copy any one into a project without installing anything else.
 
