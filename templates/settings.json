@@ -12,7 +12,6 @@
       "Read(./secrets/**)"
     ],
     "ask": [
-      "Bash(git push)",
       "Bash(git push*main*)",
       "Bash(git push*master*)",
       "Bash(git push*--force*)",
@@ -25,6 +24,7 @@
       "Bash(gh issue comment*)",
       "Bash(gh gist create*)",
       "Bash(gh pr merge*)",
+      "Bash(gh api*/pulls/*/merge*)",
       "Bash(gh pr review*)",
       "Bash(gh api*/reviews*)",
       "Bash(gh release *)",

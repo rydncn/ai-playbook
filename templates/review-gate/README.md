@@ -20,6 +20,15 @@ The door is decided twice. The reviewer reads it from the change, and the gate m
 3. Make **Review gate** a required status check on `main`. Without branch protection (GitHub Free on a private repository), the gate still shows red, but nothing stops a merge. For a personal account, GitHub Pro (about $4 a month) adds protected branches to private repositories and is the recommended setup; without it, write an ADR saying merges wait for the gate ([rule 9](../../rules/09-checks-must-prove-they-ran.md)).
 4. See it work ([rule 9](../../rules/09-checks-must-prove-they-ran.md)): a pull request that touches `.github/one-way-paths` should fail the gate, then pass once you approve it. Next, plant a must-fix bug in a two-way file and watch the gate fail.
 
+## Who merges
+
+A prompt to merge is not a review. In the [ablation trial](../../docs/trials/ablation.md#results) the gate couldn't run, so merges waited at the settings' ask rules: 24 prompts and 37 hours of waiting, and three builds merged one-way changes on prompts a person answered without reading the diff. Decide who merges in an ADR at setup, by which of these the project has:
+
+- **The gate is a required check, and nobody can bypass it** (turn on "Do not allow bypassing the above settings" in the branch protection, since an owner's token can otherwise merge past it). The agent merges, or turns on auto-merge, and the project's settings drop the ask rules on merging: the gate is the control, and it already holds a one-way door until a person approves the commit. A prompt on top of it only adds a wait.
+- **No branch protection, or the gate isn't running** (a private repository on a free plan, or CI out of minutes). A person merges, after reading the one-way files. The agent doesn't wait at a merge prompt: it opens the pull request with the door and each one-way file in its description, says so, and goes on with work that doesn't depend on it, or stops. The settings keep asking before every way of merging, so a merge can't happen by accident.
+
+When CI is down the gate has no verdict and fails, which is right: nothing merges on automation that didn't run. Don't route round it.
+
 ## After the merge
 
 The gate decides before a merge; nothing in it sees what happened after. [`outcomes.mjs`](outcomes.mjs), run weekly by [`outcomes.yml`](outcomes.yml), counts the pull requests merged in the last 90 days by how the gate let them through (automated, approved by a person, or unreviewed), and how many of each were later reverted or blamed by a `regression` issue that says "Caused by #n". It fails when automated merges escape at more than 5%, with at least 20 to judge by: then two-way doors go back to needing a person (add `**` to `one-way-paths`) until the cause has a check. Vercel ran the same kind of switch, set at three times its baseline revert rate, before it let pull requests merge unreviewed.

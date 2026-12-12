@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-time setup on a machine: links the master personal CLAUDE.md into ~/.claude,
-# then registers this repo as a plugin marketplace and installs every plugin in it.
+# then registers this repo as a plugin marketplace and installs the playbook plugin.
 #
 # Usage: scripts/install.sh [github-owner/repo]
 #   With an owner/repo, the marketplace is added from GitHub (recommended: you get updates
@@ -39,19 +39,9 @@ else
   claude plugin marketplace add "$MARKETPLACE_SOURCE"
 fi
 
-# Superpowers installed from another marketplace would load twice.
-if claude plugin list 2>/dev/null | grep -E "superpowers@" | grep -vq "superpowers@ai-playbook"; then
-  echo "! Superpowers is already installed from another marketplace. Uninstall that copy"
-  echo "  (claude plugin uninstall superpowers@<that-marketplace>) so it isn't loaded twice."
-fi
-
-FAILED=()
-# The default set. codex and ponytail are optional: see docs/setup.md.
-for plugin in playbook superpowers pocock-extras security-audit; do
-  claude plugin install "$plugin@ai-playbook" || FAILED+=("$plugin")
-done
-if [ ${#FAILED[@]} -gt 0 ]; then
-  echo "! These failed to install: ${FAILED[*]}. Re-run this script, or install them from /plugin."
+# The default set is the playbook plugin. Every other plugin is optional: see docs/setup.md.
+if ! claude plugin install "playbook@ai-playbook"; then
+  echo "! The playbook plugin failed to install. Re-run this script, or install it from /plugin."
 fi
 
 echo

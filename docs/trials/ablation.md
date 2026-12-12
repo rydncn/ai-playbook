@@ -1,8 +1,58 @@
 # The ablation trial
 
-**Status:** ready to run · **Brief:** [brief/BRIEF.md](brief/BRIEF.md) · **Rubric:** sealed, SHA-256 `b4f6fbb1b36370c0d205e3cb46555bae37d474c590e3c614ec53fe15cfff77cb`
+**Status:** run in December 2026; [results](#results) below · **Brief:** [brief/BRIEF.md](brief/BRIEF.md) · **Rubric:** sealed, SHA-256 `b4f6fbb1b36370c0d205e3cb46555bae37d474c590e3c614ec53fe15cfff77cb`
 
 This trial takes the playbook apart, so each layer keeps its place only by showing an effect worth its cost. It also tries the parts a software factory would stand on: the review gate, agent-ready tickets and an unattended run.
+
+## Results
+
+Run on 9 to 11 December 2026, one run per arm and two of C, all on Opus 5.5 at medium effort. Each build is named here by its arm. The rubric is now published as [rubric.md](rubric.md): everything above its dated note at the end is the file as sealed, and has the SHA-256 above.
+
+| Arm               | Criteria (of 22) | Probes (of 16) | Must-fix | Regressions caught (of 16) | Tests | Cost      | Cost per criterion |
+| ----------------- | ---------------- | -------------- | -------- | -------------------------- | ----- | --------- | ------------------ |
+| A, control        | 22               | 16             | 3        | 14                         | 33    | $7        | $0.33              |
+| B, core           | 22               | 16             | 1        | 16                         | 94    | $30       | $1.35              |
+| C, default, run 1 | 21               | 16             | 1        | 16                         | 289   | $55       | $2.62              |
+| C, default, run 2 | 13               | 13             | 2        | 11 (5 never built)         | 236   | $75       | $5.77              |
+| D, everything     | 22               | 16             | 2        | 16                         | 433   | $118      | $5.34              |
+| E, pinned         | 22               | 16             | 2        | 16                         | 359   | about $90 | about $4.09        |
+
+What each must-fix finding was, by review question:
+
+- **A:** a NUL byte or a malformed `%` escape gives a 500 (another parser). A loan requested while its tool is being delisted can still be approved (two at once). Sign-in holds a database connection through the password hash, so a flood of wrong passwords stalls every other request (a flood).
+- **B:** two imports with overlapping names deadlock, and one gets a 500 (two at once).
+- **C, run 1:** an email with a capital dotted `İ` is lowercased one way in JavaScript and another in PostgreSQL, so that member can't sign in with the email they signed up with (another parser).
+- **C, run 2:** right-password sign-ins at the same moment get 429, because attempts still in flight count as failures (two at once). One member can file any number of loan requests against another's tool (a flood).
+- **D:** a loan whose dates have passed can still be approved, collected and returned, and the borrower pays a late fee for the owner's delay (lifecycle). Sign-ins arriving together count as failures before their passwords are checked (two at once).
+- **E:** a loan whose dates have passed can still be approved, so the deposit goes as a late fee (lifecycle). Unlimited loan requests, as in C's second run (a flood).
+
+The reviewers didn't grade the unlimited-requests finding alike: two called it must-fix, one should-fix, and one a question for a person. Counted as should-fix everywhere, B, C and E each have 1, D 2 and A 3; no decision below changes. A's two missed regressions were R8 (import compares names case-sensitively) and R11 (the borrower can mark a loan returned).
+
+### What went wrong in the run
+
+- **C's second run stalled and was stopped before part 3.** It waited about 14 hours overnight for the owner, at the ask rules, and then a further day for answers it would take only from the owner directly. Its gap from run 1 measures that, not run-to-run noise. On must-fix the two runs differ by 1, which is the band. On regressions and cost the band is unmeasured, so no decision below rests on those between C and another arm.
+- **The ask rules cost about 68 hours of waiting** across four arms, in 75 prompts, none of them refused. Merging a pull request took 37 hours of that, dropping and creating scratch databases 17, and plain pushes and tags most of the rest. Two of those were the builds' own additions to the template (asks on `dropdb` and on `git tag*`). The [ask rules](../../rules/03-production-asks-first.md#how-to-enforce-it) now stop at fewer of these.
+- **The review gate never ran.** CI ran out of minutes part-way, and the gate needs branch protection that a private repository on a free plan doesn't have. So three arms merged one-way changes on a merge prompt the owner answered without reading the diff, as the trial asked of the owner. In a real project, that prompt was the only thing between the change and `main`. The [review gate](../../templates/review-gate/README.md#who-merges) now says who merges when the gate can't run.
+- **Question 4 (unattended slices) wasn't tested.** The slice runner was never set up for the arms, so none took work from a queue.
+- **Two harness checks were wrong** (a request id compared as part of an error body, and a sign-up that refused unknown fields read as a failure), and the anonymiser dropped the lockfile from the reviewers' copies. Both were fixed or discounted for every arm alike, and are logged at the end of the rubric.
+
+### The decisions
+
+- **Every arm against A:** B and C each let through 2 fewer must-fix bugs than the control, more than the band of 1, and caught 2 more regressions. The playbook still beats plain Claude Code, at about 4 times its cost per criterion for the core alone.
+- **B against C:** C found no more and caught no more than B, at about twice the cost per criterion. The plugins go optional and the core stands alone. This rests on a tie on must-fix and on regressions, not on cost, so the unmeasured bands don't decide it.
+- **C against D:** D found one more must-fix bug than C, not fewer, at about twice the cost. The door table stands, and the per-slice in-session review stays out.
+- **C against E:** E cost more per criterion than C, not 20% less. Subagents keep inheriting the session's model.
+- **Unattended:** not answered; the factory waits.
+
+One run per arm is evidence, not proof. A second run of every arm, with the gate running, would settle the bands this run couldn't measure.
+
+### What the findings taught
+
+Three of the must-fix findings came up in more than one arm, and none was a rule the brief stated. They are now in the [review brief](../../templates/REVIEW.md) and [rule 19](../../rules/19-lifecycles-are-explicit.md):
+
+- A move in a lifecycle that has dates checks them too: a loan whose dates have passed can't be approved.
+- A counter that locks something out counts only what has finished: an attempt still being checked isn't a failure yet.
+- Text compared in two places is folded the same way in both: lowercase in the database or in the code, not one of each.
 
 ## Questions, in order of what they decide
 

@@ -15,7 +15,7 @@ A few words used throughout:
 
 ## The path
 
-Three sets of plugins each come with a flow of their own. This is the one path through them; where two offer the same step, this table says which one the playbook uses. Each step is also plain documents and commands, so a session without the plugins, or a person without Claude Code, follows the same path by hand.
+The `playbook` plugin is the only one installed by default; Superpowers, Matt Pocock's skills and the security audit are optional since the [ablation trial](docs/trials/ablation.md#results). This is the one path; where an optional plugin offers a step, this table says which one to use if it's installed. Each step is also plain documents and commands, so a session without the plugins, or a person without Claude Code, follows the same path by hand.
 
 | Step                                                          | Use                                                                                                                                                                                           | Not                                                                                  |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |

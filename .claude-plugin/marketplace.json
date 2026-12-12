@@ -1,6 +1,6 @@
 {
   "name": "ai-playbook",
-  "description": "Ryan Duncan's curated Claude Code setup: Superpowers as the core loop, plus the skills that fill its gaps.",
+  "description": "Ryan Duncan's curated Claude Code setup: the playbook plugin, plus optional plugins and stack skills.",
   "owner": {
     "name": "Ryan Duncan"
   },

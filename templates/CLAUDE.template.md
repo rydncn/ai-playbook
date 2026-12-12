@@ -28,7 +28,7 @@ Docs: design and acceptance criteria in `docs/design.md`, decisions in `docs/dec
 <rule checks>             # Project rule checks (see templates/rule-check)
 ```
 
-Commands that reach a shared or production environment are set to ask first in `.claude/settings.json`. Never work around that.
+Commands that reach a shared or production environment are set to ask first in `.claude/settings.json`. Never work around that. A command that asks stops the session until a person answers, so run it on its own, last: first commit and push everything else, and say in the pull request or the handoff what is waiting.
 
 At the start of a session, if the plugin check reports missing plugins, tell the user before starting work rather than doing their steps by hand.
 
