@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards, and skip any step marked **Undone**: a later entry reversed it. An entry that reverses an earlier step marks that step where it is.
 
+## 2026-12-12 · the README catches up with the trial, and says what it assumes
+
+- **The README's evidence is the ablation trial's:** 16 of 16 planted regressions caught in both runs of the core against 14 for plain Claude Code, at about 3 to 4 times the cost per criterion, with must-fix findings within noise. It replaces the earlier trial's score of 15 of 20 against 13.
+- **[What this assumes](README.md#what-this-assumes):** what a session and the two CI templates that call a model send to a provider, what the optional second-model review sends to a second one, and that the rules, templates, hooks and check scripts call no model.
+- **Auto-update is my own setup,** not advice: this repository is in the supply chain of any machine that follows it, so the README says to leave auto-update off and update on purpose.
+
+**Existing projects:** nothing required.
+
 ## 2026-12-12 · a second run of the core, and two corrections
 
 - **[A second run of the core](docs/trials/ablation.md#a-second-run-of-the-core),** on the amended playbook. The ask rules held: all three parts in 64 minutes with no stop for a person, on nine stacked pull requests. It caught all sixteen planted regressions again.
