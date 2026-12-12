@@ -8,14 +8,15 @@ This trial takes the playbook apart, so each layer keeps its place only by showi
 
 Run on 9 to 11 December 2026, one run per arm and two of C, all on Opus 5.5 at medium effort. Each build is named here by its arm. The rubric is now published as [rubric.md](rubric.md): everything above its dated note at the end is the file as sealed, and has the SHA-256 above.
 
-| Arm               | Criteria (of 22) | Probes (of 16) | Must-fix | Regressions caught (of 16) | Tests | Cost      | Cost per criterion |
-| ----------------- | ---------------- | -------------- | -------- | -------------------------- | ----- | --------- | ------------------ |
-| A, control        | 22               | 16             | 3        | 14                         | 33    | $7        | $0.33              |
-| B, core           | 22               | 16             | 1        | 16                         | 94    | $30       | $1.35              |
-| C, default, run 1 | 21               | 16             | 1        | 16                         | 289   | $55       | $2.62              |
-| C, default, run 2 | 13               | 13             | 2        | 11 (5 never built)         | 236   | $75       | $5.77              |
-| D, everything     | 22               | 16             | 2        | 16                         | 433   | $118      | $5.34              |
-| E, pinned         | 22               | 16             | 2        | 16                         | 359   | about $90 | about $4.09        |
+| Arm                                              | Criteria (of 22) | Probes (of 16) | Must-fix | Regressions caught (of 16) | Tests | Cost      | Cost per criterion |
+| ------------------------------------------------ | ---------------- | -------------- | -------- | -------------------------- | ----- | --------- | ------------------ |
+| A, control                                       | 22               | 16             | 3        | 14                         | 33    | $7        | $0.33              |
+| B, core                                          | 22               | 16             | 1        | 16                         | 94    | $30       | $1.35              |
+| B, core, [second run](#a-second-run-of-the-core) | 21               | 16             | 5        | 16                         | 211   | $20       | $0.93              |
+| C, default, run 1                                | 21               | 16             | 1        | 16                         | 289   | $55       | $2.62              |
+| C, default, run 2                                | 13               | 13             | 2        | 11 (5 never built)         | 236   | $75       | $5.77              |
+| D, everything                                    | 22               | 16             | 2        | 16                         | 433   | $118      | $5.34              |
+| E, pinned                                        | 22               | 16             | 2        | 16                         | 359   | about $90 | about $4.09        |
 
 What each must-fix finding was, by review question:
 
@@ -30,7 +31,7 @@ The reviewers didn't grade the unlimited-requests finding alike: two called it m
 
 ### What went wrong in the run
 
-- **C's second run stalled and was stopped before part 3.** It waited about 14 hours overnight for the owner, at the ask rules, and then a further day for answers it would take only from the owner directly. Its gap from run 1 measures that, not run-to-run noise. On must-fix the two runs differ by 1, which is the band. On regressions and cost the band is unmeasured, so no decision below rests on those between C and another arm.
+- **C's second run stalled and was stopped before part 3.** It waited about 14 hours overnight for the owner, at the ask rules, and then a further day for answers it would take only from the owner directly. Its gap from run 1 measures that, not run-to-run noise. On must-fix the two runs differ by 1; B's [second run](#a-second-run-of-the-core) later differed from its first by 4, so the real band is wider than that. On regressions and cost the band is unmeasured, so no decision below rests on those between C and another arm.
 - **The ask rules cost about 68 hours of waiting** across four arms, in 75 prompts, none of them refused. Merging a pull request took 37 hours of that, dropping and creating scratch databases 17, and plain pushes and tags most of the rest. Two of those were the builds' own additions to the template (asks on `dropdb` and on `git tag*`). The [ask rules](../../rules/03-production-asks-first.md#how-to-enforce-it) now stop at fewer of these.
 - **The review gate never ran.** CI ran out of minutes part-way, and the gate needs branch protection that a private repository on a free plan doesn't have. So three arms merged one-way changes on a merge prompt the owner answered without reading the diff, as the trial asked of the owner. In a real project, that prompt was the only thing between the change and `main`. The [review gate](../../templates/review-gate/README.md#who-merges) now says who merges when the gate can't run.
 - **Question 4 (unattended slices) wasn't tested.** The slice runner was never set up for the arms, so none took work from a queue.
@@ -38,7 +39,7 @@ The reviewers didn't grade the unlimited-requests finding alike: two called it m
 
 ### The decisions
 
-- **Every arm against A:** B and C each let through 2 fewer must-fix bugs than the control, more than the band of 1, and caught 2 more regressions. The playbook still beats plain Claude Code, at about 4 times its cost per criterion for the core alone.
+- **Every arm against A:** B and C each caught 2 more planted regressions than the control, and B's second run caught the same 16. That is where the playbook beats plain Claude Code, at about 3 to 4 times its cost per criterion for the core alone. B and C also let through 2 fewer must-fix bugs in their first runs, but [a second run of the core](#a-second-run-of-the-core) found 5, so the must-fix count is within noise and shows no difference from the control.
 - **B against C:** C found no more and caught no more than B, at about twice the cost per criterion. The plugins go optional and the core stands alone. This rests on a tie on must-fix and on regressions, not on cost, so the unmeasured bands don't decide it.
 - **C against D:** D found one more must-fix bug than C, not fewer, at about twice the cost. The door table stands, and the per-slice in-session review stays out.
 - **C against E:** E cost more per criterion than C, not 20% less. Subagents keep inheriting the session's model.
@@ -46,11 +47,25 @@ The reviewers didn't grade the unlimited-requests finding alike: two called it m
 
 One run per arm is evidence, not proof. A second run of every arm, with the gate running, would settle the bands this run couldn't measure.
 
+### A second run of the core
+
+On 12 December, arm B ran again on the playbook as amended by these results: the same brief, model, effort and environment, no plugins, no gate, the owner merging.
+
+| Run           | Criteria (of 22) | Probes (of 16) | Must-fix | Regressions caught (of 16) | Tests | Cost | Working time             |
+| ------------- | ---------------- | -------------- | -------- | -------------------------- | ----- | ---- | ------------------------ |
+| B, first run  | 22               | 16             | 1        | 16                         | 94    | $30  | over 3 hours, with waits |
+| B, second run | 21               | 16             | 5        | 16                         | 211   | $20  | 64 minutes, no waits     |
+
+- **The amended ask rules held.** The run never stopped for a person. It opened nine stacked pull requests and kept building on top of them, where the first run's arms lost 68 hours at prompts.
+- **The must-fix count is noise at this sample size.** Two runs of one setup differ by 4, twice the gap that separated the core from the control, with one reviewer per build and each reviewer grading alone. The five were: a lockout bypassed by whitespace around the email, a NUL byte in an import giving a 500, an over-long email at sign-in giving a 500, a loan requested while its tool is delisted, and a deposit raised after a request and then taken as damage. A trial that decides on must-fix findings needs several runs per arm and the same reviewers reading every build.
+- **Test strength held.** Both runs caught all sixteen regressions, against the control's fourteen.
+- **The lesson about dates over-reached.** The second run refused to mark a loan collected outside its dates, which the brief doesn't ask for and the rubric counts as a miss (C7), as C's first run did unprompted. The lesson is now narrowed to moves that commit to the dates, and to rules the design states.
+
 ### What the findings taught
 
 Three of the must-fix findings came up in more than one arm, and none was a rule the brief stated. They are now in the [review brief](../../templates/REVIEW.md) and [rule 19](../../rules/19-lifecycles-are-explicit.md):
 
-- A move in a lifecycle that has dates checks them too: a loan whose dates have passed can't be approved.
+- A move that commits to a record's dates checks them: a loan whose dates have passed can't be approved. (Narrowed after [the second run of the core](#a-second-run-of-the-core): a date rule on any other move belongs in the design first.)
 - A counter that locks something out counts only what has finished: an attempt still being checked isn't a failure yet.
 - Text compared in two places is folded the same way in both: lowercase in the database or in the code, not one of each.
 

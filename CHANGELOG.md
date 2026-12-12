@@ -2,9 +2,17 @@
 
 Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards, and skip any step marked **Undone**: a later entry reversed it. An entry that reverses an earlier step marks that step where it is.
 
+## 2026-12-12 · a second run of the core, and two corrections
+
+- **[A second run of the core](docs/trials/ablation.md#a-second-run-of-the-core),** on the amended playbook. The ask rules held: all three parts in 64 minutes with no stop for a person, on nine stacked pull requests. It caught all sixteen planted regressions again.
+- **Correction: the must-fix count doesn't separate the core from plain Claude Code.** The blind review found 5 in this run against 1 in the first, more than the gap of 2 the earlier entry rested on. The core's measured advantage is test strength: 16 of 16 regressions caught in both runs, against 14.
+- **Correction: the lesson about dates is narrower** ([rule 19](rules/19-lifecycles-are-explicit.md), [review brief](templates/REVIEW.md)). A move that commits to a record's dates checks them; any other date rule is the design's to state. The second run, following the wider wording, refused a collection the brief allows.
+
+**Existing projects:** copy the updated `REVIEW.md` over the project's.
+
 ## 2026-12-11 · the ablation trial's results: the core stays, the plugins go optional
 
-- **[The results](docs/trials/ablation.md#results).** Six builds of the trial's brief, scored by the sealed rubric, a blind review and sixteen planted regressions. The core files let through 2 fewer must-fix bugs than plain Claude Code and caught 2 more regressions, at about 4 times its cost per criterion. Adding the default plugins found no more and caught no more, at twice the core's cost. Every expensive layer on every slice found no fewer, at four times. Naming a model for each subagent cost more, not less. One run per arm: evidence, not proof.
+- **[The results](docs/trials/ablation.md#results).** Six builds of the trial's brief, scored by the sealed rubric, a blind review and sixteen planted regressions. The core files let through 2 fewer must-fix bugs than plain Claude Code (**corrected** above: within noise) and caught 2 more regressions, at about 4 times its cost per criterion. Adding the default plugins found no more and caught no more, at twice the core's cost. Every expensive layer on every slice found no fewer, at four times. Naming a model for each subagent cost more, not less. One run per arm: evidence, not proof.
 - **Superpowers, Matt Pocock's skills and Cloudflare's security audit are optional** ([setup](docs/setup.md#optional)). The install script and the cloud setup script install only the `playbook` plugin. [VERIFICATION.md](VERIFICATION.md#the-path) still says which skill to use for a step if one is installed.
 - **Three lessons from the findings,** each in more than one build and none stated in the brief: a lifecycle move checks the record's dates as well as its state ([rule 19](rules/19-lifecycles-are-explicit.md)); a lockout counts only attempts that have finished; text compared in two places is folded the same way in both ([review brief](templates/REVIEW.md)).
 - **Who merges** ([review gate](templates/review-gate/README.md#who-merges)). With the gate required and unbypassable, the agent merges and the merge asks go. Without it, a person merges after reading the one-way files, and the agent doesn't wait at a merge prompt. In the trial, merge prompts cost 37 hours of waiting and let one-way changes through unread.
