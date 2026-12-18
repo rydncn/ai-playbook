@@ -12,13 +12,32 @@ Four Claude Code hooks that check the agent's setup and work while it is working
 
 Each skips anything the project doesn't have (no Prettier, no `test:changed` script, no git, no plugins enabled), so they never break a session.
 
-The stop hook runs only when the working tree has changes, and skips a turn when the tree is exactly as it was at its last passing run, so a checkout that is always dirty isn't checked every turn. It sends Claude back once per stop, and not again while the tree stays as it was when it did, and gives each command five minutes. Its message leads with the failing command and allows for a failure that is another agent's work in progress: then the right move is to leave it and say exactly what fails.
+The stop hook runs only when the working tree has changes, and skips a turn when the tree is exactly as it was at its last passing run, so a checkout that is always dirty isn't checked every turn. It sends Claude back once per stop, and not again while the tree stays as it was when it did, and gives each command five minutes. Its message leads with the failing command and allows for a failure that is another agent's work in progress: then the right move is to leave it and say exactly what fails. It also says that a check which is wrong, or can't reach something it needs, is reported, not worked around.
 
 While a background subagent or workflow of the session is still running, the stop hook doesn't check: the tree holds that agent's half-finished task, often a test it is failing on purpose, and the session stopping didn't write it. It shows a one-line warning instead, and checks at the first stop after the last agent finishes. Claude Code lists that work in the Stop hook's input (`background_tasks`); a version that doesn't checks every time.
 
 After a shell command, the edit hook checks the files in `git status` that changed while the command ran, up to 20 of them. It needs the `PreToolUse` entry in `settings.hooks.json`, which notes when each command starts. Its "unused" errors mid-change are expected when an import is added before the code that uses it; its message says so, rather than hiding them, because one left at the end is a real slip. On Windows, the edit hook refuses a file whose path has a character `cmd.exe` acts on (`& | < > ^ % ! " ( )`), rather than pass it to the shell, and quotes a path with spaces.
 
 The [settings template](../settings.json) asks before Claude's edit tools change `.claude/settings.json`, `.claude/playbook.json` or `.claude/hooks/`, since those decide what the hooks run. A shell command can still change them; the review gate's one-way paths catch that at review ([rule 18](../../rules/18-agent-configuration-is-code.md)).
+
+## Checks that need a database or a service
+
+A hook runs in the session's environment, which isn't always the one the project needs. In the trial, one build's stop hook ran the tests without `DATABASE_URL` and another's under Node 22 when the project needed 24, and both reported failures that weren't. In a cloud session, services such as PostgreSQL aren't running when the session starts.
+
+So put what the checks need in one script that the stop hook, CI and a person all run, and point the project file's commands at it (`"testChanged": "bash scripts/check.sh npx vitest run --changed origin/main"`). It prepares the environment, then runs the command it was given, or every check:
+
+```bash
+#!/bin/bash
+# scripts/check.sh: what the checks need, then the checks.
+set -euo pipefail
+export PATH="/opt/node24/bin:$PATH"                 # the runtime the project needs
+service postgresql start >/dev/null 2>&1 || true   # not running when a cloud session starts
+export DATABASE_URL="${DATABASE_URL:-postgres://test:test@localhost:5432/test}"   # test values only
+if [ "$#" -gt 0 ]; then exec "$@"; fi
+npm run typecheck && npm run lint && npm run test:ci
+```
+
+The script decides what passes, so it is a one-way path in the [review gate](../review-gate/one-way-paths) and in [CODEOWNERS](../CODEOWNERS).
 
 ## Using them
 

@@ -18,7 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** The playbook release this plugin ships with: the newest in CHANGELOG.md. */
-export const RELEASE = "1.4.0";
+export const RELEASE = "1.5.0";
 
 /** Whether `project` is an earlier release than `current`. */
 export function isBehind(project, current) {

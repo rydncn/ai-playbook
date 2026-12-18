@@ -9,7 +9,14 @@
       "Read(./**/.env.staging)",
       "Read(./**/*.pem)",
       "Read(./**/*.key)",
-      "Read(./secrets/**)"
+      "Read(./secrets/**)",
+      "Bash(git * --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout .*)",
+      "Bash(git clean *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git restore *)"
     ],
     "ask": [
       "Bash(git push*main*)",

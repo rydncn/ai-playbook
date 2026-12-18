@@ -281,6 +281,11 @@ test("before-stop sends Claude back when a check fails after changes", () => {
   assert.equal(result.decision, "block");
   assert.match(result.reason, /npm run typecheck/);
   assert.match(result.reason, /TS2322/);
+  assert.match(
+    result.reason,
+    /can't reach something it needs, don't work around it/,
+    "a check that can't run is reported, not worked around",
+  );
   assert.ok(
     !calls.some((c) => c.includes("test:changed")),
     "stops at the first failing check",

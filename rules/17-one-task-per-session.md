@@ -22,3 +22,5 @@ Two hooks from [`templates/hooks`](../templates/hooks), neither of which blocks:
 - **The session-start hook** says when `docs/handoff.md` is past 150 lines. One that each session prepended to grew to 460 lines, about 34,000 tokens read before any work, and conflicted on every stacked branch.
 
 A slice plan or issue that quotes its criteria and names the design sections it needs ([`PLAN.md`](../templates/PLAN.md), [tickets](../templates/tickets)) keeps a fresh session's start cheap, and an unattended run starts each slice in a fresh session by construction. To see how full a session is, use `/context` or a [status line](https://code.claude.com/docs/en/statusline).
+
+In a Claude Code Project, each task is a thread by construction. Have the coordinator propose the threads before starting them, run at most three at once, and never two that change the same files ([agent-environment.md](../docs/agent-environment.md#project-threads)).

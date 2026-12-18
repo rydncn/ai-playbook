@@ -10,6 +10,7 @@ Permission prompts are one guardrail; where the agent runs is the other. The mor
 | Your machine, sandboxed  | Claude Code's sandbox: commands can write only inside the project and reach only the domains allowed | Longer tasks with fewer interruptions                         |
 | A dev container          | A container with a network firewall, holding only non-production credentials                         | Running without permission prompts, on repositories you trust |
 | A cloud session or a VM  | A separate machine: nothing on your laptop is reachable                                              | Unattended runs, and repositories you haven't read            |
+| A Project thread         | A cloud machine, but without the repository's settings and hooks ([below](#project-threads))         | Several tasks at once, with CI and branch protection as gate  |
 
 ## The sandbox
 
@@ -20,19 +21,27 @@ Claude Code's sandbox runs shell commands with operating-system limits on what t
   "sandbox": {
     "enabled": true,
     "allowUnsandboxedCommands": false,
+    "failIfUnavailable": true,
     "network": {
       "allowedDomains": ["registry.npmjs.org", "github.com"]
+    },
+    "credentials": {
+      "envVars": [{ "name": "GITHUB_TOKEN", "mode": "deny" }]
     }
   }
 }
 ```
 
 - `allowUnsandboxedCommands: false` stops a command that fails in the sandbox from being retried outside it.
+- `failIfUnavailable: true` stops Claude Code starting without the sandbox, rather than quietly running without it (on native Windows, or a Linux machine missing `bubblewrap`).
+- `credentials.envVars` with `mode: "deny"` takes the named variables out of every command's environment. A token exported in your shell is otherwise readable by any dependency a test runs, sandbox or not.
 - Add the domains the project really needs: the package registry, the git host, the local database. Not the production API.
 - `autoAllowBashIfSandboxed` skips prompts for sandboxed commands. Only turn it on once the network list is tight, and keep the ask rules for anything that reaches production: those still apply.
-- `excludedCommands` runs named commands outside the sandbox. It is for tools that can't run inside it, such as Docker, not a way to loosen it.
+- `excludedCommands` runs named commands outside the sandbox. It is for tools that can't run inside it, not a way to loosen it. Never list the test runner, or a broad entry such as `docker *`: the test runner is what runs other people's code.
 - It covers shell commands only. Hooks, MCP servers and the built-in file and fetch tools run outside it, limited only by permission rules. To put the whole Claude Code process inside the same boundary without Docker, launch it through Anthropic's sandbox runtime (`npx @anthropic-ai/sandbox-runtime claude`, a beta configured in `~/.srt-settings.json`), or use a container.
 - List the documentation hosts the project's `CLAUDE.md` tells the agent to read, or that instruction can't be followed. For Expo: `docs.expo.dev`, plus `api.expo.dev` and `reactnative.directory`, which `npx expo install` needs to pick versions. Without those two, read the version from `node_modules/expo/bundledNativeModules.json` and use `npm install <package>@<version>`.
+
+Some reads are about your machine, not the project, so they go in your own `~/.claude/settings.json`, not the repository's: deny `Read(~/.ssh/**)` and `Read(~/.aws/**)` (and any other credentials folder you keep). Some desktop sessions and older versions don't block SSH keys in the sandbox, so keep the rule even with it on.
 
 ## Auto mode
 
@@ -75,6 +84,8 @@ claude plugin list
 - **The plugin check hook** ([`templates/hooks/check-plugins.mjs`](../templates/hooks/check-plugins.mjs)) warns at the start of any session where an enabled plugin is missing. The account-level plugin list a cloud session can read doesn't show plugins installed in the container, so `claude plugin list` is the check.
 - The setup script's result is cached for a few days, so later sessions start quickly.
 
+Services such as PostgreSQL aren't running when a session starts, and the stop hook and CI need the same runtime and test values as the session. Put all of that in one `scripts/check.sh` that the hooks, CI and a person run ([hooks](../templates/hooks/README.md#checks-that-need-a-database-or-a-service)).
+
 ### What a cloud session can't do
 
 A project's build met each of these only when its plan needed it, late. Plan around them from the first slice, and say in the plan who does each one:
@@ -83,6 +94,37 @@ A project's build met each of these only when its plan needed it, late. Plan aro
 - **Download a workflow run's artifacts.** A build made in GitHub Actions (an APK, a report) stays on the run's page; the session can't hand it over. A person downloads it.
 - **Run a Codex review.** The `codex` plugin needs its CLI, which a cloud session doesn't have. A different model's review runs on a person's machine, or the plan names another reviewer.
 - **Build a native app.** No Xcode, no Android SDK, and some native libraries can't be fetched. Build in CI or on a person's machine ([React Native rule](../templates/rules/react-native.md#a-real-phone-from-the-first-slice)).
+
+## Project threads
+
+In a Claude Code Project, a coordinator session starts a thread per task, in the cloud by default, and you talk to the coordinator. According to [Anthropic](https://claude.dev/blog/rethinking-claude-code-best-practices/), threads get less of the repository's setup than a cloud session on one repository does:
+
+|                                       | Your machine | Cloud session, one repository | Project thread |
+| ------------------------------------- | ------------ | ----------------------------- | -------------- |
+| Root `CLAUDE.md`                      | Yes          | Yes                           | Yes            |
+| `.claude/settings.json`: rules, hooks | Yes          | Yes                           | No             |
+| Skills in the repository              | Yes          | Yes                           | Usually        |
+| CI on the pull request                | Yes          | Yes                           | Yes            |
+
+So in a thread nothing in `.claude/settings.json` asks, denies or sends the agent back: not [rule 3](../rules/03-production-asks-first.md)'s ask rules, not the stop hook. What holds is outside the session: branch protection on `main`, CI required, the one-way paths in the review gate where it runs, and an environment with only the secrets and hosts every thread may use. Choose that environment in the Project's settings with that in mind. Run a thread on your own machine when a task needs the repository's own rules and hooks.
+
+The project's instructions reach every thread, so they carry the contract, as instructions:
+
+```
+This project is for <what it covers, in which repositories>.
+
+You're done when scripts/check.sh passes and you've followed .claude/skills/verify/SKILL.md. Include the output when you report back.
+
+<These tests and files> are off limits, because they decide what passes. If one looks wrong, or you can't reach something you need, stop and say what's blocking you instead of working around it.
+
+Ask me before <anything that leaves the repository: a deploy, a release, a message, a merge>. Open a pull request when you're done.
+```
+
+Running several at once:
+
+- **Have the coordinator propose the threads** before it starts them, with what each will change.
+- **At most three at once, and never two that change the same files.** There is no setting for either, so say it in the instructions, and check the proposal.
+- **Every thread's pull request goes through the same CI and review** as any other ([VERIFICATION.md](../VERIFICATION.md)).
 
 ## Unattended runs
 

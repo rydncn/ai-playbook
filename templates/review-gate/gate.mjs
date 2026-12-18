@@ -41,6 +41,7 @@ export const DEFAULT_ONE_WAY = [
   ".devcontainer",
   "scripts/review-gate.mjs",
   "scripts/review-outcomes.mjs",
+  "scripts/check.sh",
   "scripts/check-*.mjs",
   "scripts/check-*.js",
   "scripts/claim.mjs",

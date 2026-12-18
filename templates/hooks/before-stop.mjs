@@ -209,7 +209,9 @@ function blocked(command, output) {
     reason:
       `\`${command}\` fails. If your own changes caused it, fix it before finishing. ` +
       `If it is another agent's work in progress, or can't be fixed in this session, leave it ` +
-      `and tell the user exactly what fails and why, rather than reporting the work as done.` +
+      `and tell the user exactly what fails and why, rather than reporting the work as done. ` +
+      `If the check itself is wrong, or can't reach something it needs, don't work around it ` +
+      `(no skipped or weakened test, no edited check): say what is blocking you.` +
       `\n\n${output.slice(-MAX_OUTPUT)}`,
   };
 }
