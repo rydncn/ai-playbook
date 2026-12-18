@@ -27,7 +27,7 @@ According to [Anthropic](https://claude.dev/blog/rethinking-claude-code-best-pra
 
 ## What can't be taken back locally
 
-The same test applies on the agent's own machine: if the agent gets this wrong once, can it be taken back? Wrong code can be reverted; uncommitted work discarded by `git reset --hard`, `git checkout -- .`, `git clean`, `git stash drop` or `git restore` can't. The template denies those, rather than asking: there is no case where the agent needs them that a commit or a stash doesn't serve, and an ask would stop an unattended session. A rule matches the command's text, so `sh -c 'git checkout -- .'` still gets past; the rule catches the slip, not a determined workaround.
+The same test applies on the agent's own machine: if the agent gets this wrong once, can it be taken back? Wrong code can be reverted; uncommitted work discarded by `git reset --hard`, `git checkout -- .`, `git clean`, `git stash drop` or `git restore` can't. The template denies those, and `checkout -f`, `checkout HEAD -- file`, `switch --discard-changes` and the `git -C dir` forms of each, rather than asking: there is no case where the agent needs them that a commit or a stash doesn't serve, and an ask would stop an unattended session. Two harmless uses go with them: `git restore --staged` (unstage with `git reset -- <file>` instead) and the `git clean -n` dry run (`git status --ignored` shows the same). A rule matches the command's text, so `sh -c 'git checkout -- .'` or a script still gets past; the rule catches the slip, not a determined workaround. The patterns follow Anthropic's list and haven't yet been tried in a live session; watch the first denial happen ([rule 7](07-prove-config-takes-effect.md)).
 
 ## How to enforce it
 

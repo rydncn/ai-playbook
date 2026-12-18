@@ -111,6 +111,7 @@ test("the gate, the publish check and the one-way-paths template list the same o
 test("every check script and the configuration a check reads are refused or one-way", () => {
   const scripts = [
     "scripts/check.sh",
+    "REVIEW.md",
     "scripts/check-rules.js",
     "scripts/check-lint-ratchet.js",
     "scripts/check-criteria.mjs",

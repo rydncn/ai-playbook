@@ -42,6 +42,7 @@ export const DEFAULT_ONE_WAY = [
   "scripts/review-gate.mjs",
   "scripts/review-outcomes.mjs",
   "scripts/check.sh",
+  "REVIEW.md",
   "scripts/check-*.mjs",
   "scripts/check-*.js",
   "scripts/claim.mjs",

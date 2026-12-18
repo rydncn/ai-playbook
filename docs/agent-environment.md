@@ -84,7 +84,7 @@ claude plugin list
 - **The plugin check hook** ([`templates/hooks/check-plugins.mjs`](../templates/hooks/check-plugins.mjs)) warns at the start of any session where an enabled plugin is missing. The account-level plugin list a cloud session can read doesn't show plugins installed in the container, so `claude plugin list` is the check.
 - The setup script's result is cached for a few days, so later sessions start quickly.
 
-Services such as PostgreSQL aren't running when a session starts, and the stop hook and CI need the same runtime and test values as the session. Put all of that in one `scripts/check.sh` that the hooks, CI and a person run ([hooks](../templates/hooks/README.md#checks-that-need-a-database-or-a-service)).
+Services such as PostgreSQL aren't running when a session starts, and the stop hook and CI need the same runtime and test values as the session. Put all of that in one `scripts/check.sh` that the hooks and a person run ([hooks](../templates/hooks/README.md#checks-that-need-a-database-or-a-service)).
 
 ### What a cloud session can't do
 
@@ -106,7 +106,7 @@ In a Claude Code Project, a coordinator session starts a thread per task, in the
 | Skills in the repository              | Yes          | Yes                           | Usually        |
 | CI on the pull request                | Yes          | Yes                           | Yes            |
 
-So in a thread nothing in `.claude/settings.json` asks, denies or sends the agent back: not [rule 3](../rules/03-production-asks-first.md)'s ask rules, not the stop hook. What holds is outside the session: branch protection on `main`, CI required, the one-way paths in the review gate where it runs, and an environment with only the secrets and hosts every thread may use. Choose that environment in the Project's settings with that in mind. Run a thread on your own machine when a task needs the repository's own rules and hooks.
+So in a thread nothing in `.claude/settings.json` asks, denies or sends the agent back: not [rule 3](../rules/03-production-asks-first.md)'s ask rules, not the stop hook. It follows that plugins enabled there don't load either; install the ones threads need in the environment's setup script ([above](#cloud-sessions)). What holds is outside the session: branch protection on `main`, CI required, the one-way paths in the review gate where it runs, and an environment with only the secrets and hosts every thread may use. Choose that environment in the Project's settings with that in mind. Run a thread on your own machine when a task needs the repository's own rules and hooks.
 
 The project's instructions reach every thread, so they carry the contract, as instructions:
 

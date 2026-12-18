@@ -87,7 +87,12 @@ name: Claude PR Review
 # carry no authority (rule 18 in the playbook).
 #
 # The checks below follow templates/REVIEW.md, the brief every review in the
-# playbook shares; keep the two in step.
+# playbook shares; keep the two in step. The project's own REVIEW.md is read
+# from the base branch and put in the prompt, so its line on what failure
+# means here and its caps apply, and a pull request can't change its own
+# brief. A later commit's review looks only at what changed since the last
+# review and whether its findings were fixed; from the third round, it
+# reports must-fix findings only.
 #
 # For a deeper second opinion on risky changes, run /codex:review or
 # /codex:adversarial-review locally.
@@ -138,7 +143,29 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 1
+          # The whole history, so a later round can diff from the commit
+          # the last review saw.
+          fetch-depth: 0
+
+      # The brief comes from the base branch, never the pull request.
+      - name: Read the review brief from the base branch
+        id: brief
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if ! gh api "repos/$REPO/contents/REVIEW.md?ref=$BASE_SHA" \
+            -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/brief.md"; then
+            echo "(No REVIEW.md on the base branch: use the list below.)" > "$RUNNER_TEMP/brief.md"
+          fi
+          delimiter="BRIEF_$(openssl rand -hex 16)"
+          {
+            echo "text<<$delimiter"
+            cat "$RUNNER_TEMP/brief.md"
+            echo
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Review
         id: review
@@ -156,6 +183,25 @@ jobs:
             Review this pull request. The PR branch is checked out in the
             current directory. Use `gh pr view` and `gh pr diff` to see the
             change.
+
+            ## The project's review brief, from the base branch
+            Where it and the lists below differ, the brief wins. A finding
+            that can lead to what its "What failure means here" line names
+            is always must fix.
+
+            ${{ steps.brief.outputs.text }}
+
+            ## Which round this is
+            Read the earlier review summaries: `gh pr view
+            ${{ github.event.pull_request.number }} --comments`, counting
+            only comments by claude[bot] or github-actions[bot] that start
+            with `<!-- claude-review-summary`. With none, review the whole
+            change. With one or more, this is a later round: review only
+            `git diff <the sha in the latest summary>..HEAD`, and check
+            whether each finding in that summary was fixed; don't reopen
+            what earlier rounds passed. With two or more, report must-fix
+            findings only, and say in the summary that the round limit is
+            reached.
 
             ## Context to load first
             - Read CLAUDE.md.
@@ -215,9 +261,12 @@ jobs:
             - Post each issue as an inline comment with
               `mcp__github_inline_comment__create_inline_comment` (with
               `confirmed: true`), saying what is wrong, why it matters, and
-              the fix. Post at most 10.
-            - Then post one top-level summary with `gh pr comment`: a
-              one-line verdict; whether the change is a one-way door (hard
+              the fix. Post at most 10, of which at most five are
+              should-fix: the ones that matter most.
+            - Then post one top-level summary with `gh pr comment`. Its
+              first line is exactly
+              `<!-- claude-review-summary ${{ github.event.pull_request.head.sha }} -->`.
+              Then a one-line verdict; whether the change is a one-way door (hard
               to undo: migrations or data deletion, auth and permissions,
               public API or URL shapes, what leaves the device, agent
               configuration, new dependencies, release or infrastructure
@@ -239,7 +288,7 @@ jobs:
             --model sonnet
             --max-turns 40
             --json-schema '{"type":"object","properties":{"must_fix":{"type":"integer","minimum":0},"should_fix":{"type":"integer","minimum":0},"door":{"enum":["one-way","two-way"]},"one_way_files":{"type":"array","items":{"type":"string"}}},"required":["must_fix","should_fix","door"]}'
-            --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"
+            --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),mcp__github_inline_comment__create_inline_comment"
 
       # The verdict, as a comment marked with the commit and this run, for
       # the gate when a person's review reruns it without a new review. The

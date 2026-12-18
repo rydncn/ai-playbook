@@ -1,13 +1,13 @@
 # Review brief
 
-Copy to the project's root as `REVIEW.md`, and into the prompt for every review the project runs: the fresh-context review of each slice, the whole-codebase review, a second model's review, and the security audit's scope. Fill in the angle brackets. The reviewer gets this, the change (or the codebase) and the project's own rules, never the reasoning of the session that built it ([VERIFICATION.md](../VERIFICATION.md#5-independent-review)). At the root, Anthropic's managed Code Review reads it too, from the default branch, so a pull request can't change the brief it is reviewed against.
+Copy to the project's root as `REVIEW.md`, and into the prompt for every review the project runs: the fresh-context review of each slice, the whole-codebase review, a second model's review, and the security audit's scope. Fill in the angle brackets. The reviewer gets this, the change (or the codebase) and the project's own rules, never the reasoning of the session that built it ([VERIFICATION.md](../VERIFICATION.md#5-independent-review)). At the root, Anthropic's managed Code Review reads it too, from the default branch, so a pull request can't change the brief it is reviewed against; the [CI review](claude-review.yml) reads it from the base branch for the same reason. That holds only while the default branch is protected: the brief decides what passes, and a line that loosens it (a cap on should-fixes, say) counts only when nobody can push it to `main` unreviewed. So it is a one-way path in the [review gate](review-gate/one-way-paths) and in [CODEOWNERS](CODEOWNERS).
 
 ## What you are given
 
 - **What failure means here:** <the worst thing a bug can do in this project, such as "one member sees another member's data" or "money moves without the loan's state changing">. A finding that can lead there is always must fix.
 - **Scope:** <the diff of pull request #n | the whole repository at commit abc123>.
 - **The rules:** `CLAUDE.md`, the `.claude/rules/` files whose paths match what changed, and `docs/design.md` with its acceptance criteria and lifecycles.
-- **Not given:** the plan's reasoning, earlier review results, or anything the builder said about why the code is right. Judge the code.
+- **Not given:** the plan's reasoning, or anything the builder said about why the code is right. Judge the code. A second round gets the first round's findings, so it can check each was fixed, and nothing else from it.
 
 ## What to check, in order
 

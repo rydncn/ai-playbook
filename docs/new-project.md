@@ -48,7 +48,7 @@ This is the one ordered list of what the playbook asks for on day one. Each item
 
 - [ ] The hooks from [`templates/hooks`](../templates/hooks): the plugin check at session start, format and lint after each edit, the fast checks before Claude stops, and `pre-push` for everyone else.
 - [ ] [`templates/REVIEW.md`](../templates/REVIEW.md) as `REVIEW.md` at the root, the brief for every review the project runs, with its five questions and what failure means for this project. Anthropic's managed Code Review reads it there.
-- [ ] If the checks need a database, a service or a particular runtime, one `scripts/check.sh` that prepares them, run by the hooks, CI and a person alike ([hooks](../templates/hooks/README.md#checks-that-need-a-database-or-a-service)).
+- [ ] If the checks need a database, a service or a particular runtime, one `scripts/check.sh` that prepares them, run by the hooks and a person alike ([hooks](../templates/hooks/README.md#checks-that-need-a-database-or-a-service)).
 - [ ] Optional: a `verify` skill from [`templates/verify`](../templates/verify/SKILL.md), with commands that work from a fresh clone, run once in a cloud session.
 - [ ] Run every command in `.claude/playbook.json` once, coverage and the second test tier included: `node .claude/hooks/project-config.mjs`. Fix each that fails, or leave it out of the file until it's fixed.
 - [ ] Break the type check on purpose and watch the agent get sent back, and watch a push get refused.

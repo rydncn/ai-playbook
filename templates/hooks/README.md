@@ -24,18 +24,33 @@ The [settings template](../settings.json) asks before Claude's edit tools change
 
 A hook runs in the session's environment, which isn't always the one the project needs. In the trial, one build's stop hook ran the tests without `DATABASE_URL` and another's under Node 22 when the project needed 24, and both reported failures that weren't. In a cloud session, services such as PostgreSQL aren't running when the session starts.
 
-So put what the checks need in one script that the stop hook, CI and a person all run, and point the project file's commands at it (`"testChanged": "bash scripts/check.sh npx vitest run --changed origin/main"`). It prepares the environment, then runs the command it was given, or every check:
+So put what the checks need in one script that the stop hook and a person run, and point the project file's commands at it (`"testChanged": "bash scripts/check.sh npx vitest run --changed origin/main"`). It prepares the environment, refusing to go on when it can't, then runs the command it was given, or every check:
 
 ```bash
 #!/bin/bash
-# scripts/check.sh: what the checks need, then the checks.
+# scripts/check.sh: what the checks need, then the checks. A step that can't
+# be done stops here with a reason, rather than letting a test fail for it.
 set -euo pipefail
-export PATH="/opt/node24/bin:$PATH"                 # the runtime the project needs
-service postgresql start >/dev/null 2>&1 || true   # not running when a cloud session starts
-export DATABASE_URL="${DATABASE_URL:-postgres://test:test@localhost:5432/test}"   # test values only
+fail() { echo "check.sh: $*" >&2; exit 1; }
+
+export PATH="/opt/node24/bin:$PATH"   # the runtime the project needs, then prove it
+node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 24 ? 0 : 1)' ||
+  fail "needs Node 24 or later, found $(node --version)"
+
+if ! pg_isready -q; then              # not running when a cloud session starts
+  service postgresql start >/dev/null || fail "PostgreSQL won't start"
+  for _ in $(seq 20); do pg_isready -q && break; sleep 0.5; done
+  pg_isready -q || fail "PostgreSQL started but isn't accepting connections"
+fi
+
+# Always the test database, whatever the shell exported.
+export DATABASE_URL="postgres://test:test@localhost:5432/test"
+
 if [ "$#" -gt 0 ]; then exec "$@"; fi
 npm run typecheck && npm run lint && npm run test:ci
 ```
+
+CI builds its own environment (a database service, its own `DATABASE_URL`), so it runs the same npm scripts without the script; what keeps the two in step is that both run the same scripts. `pre-push` runs only the type check and lint, which need no services.
 
 The script decides what passes, so it is a one-way path in the [review gate](../review-gate/one-way-paths) and in [CODEOWNERS](../CODEOWNERS).
 
