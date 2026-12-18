@@ -1,12 +1,13 @@
 # Review brief
 
-Copy into the prompt for every review the project runs: the fresh-context review of each slice, the whole-codebase review, a second model's review, and the security audit's scope. Fill in the angle brackets. The reviewer gets this, the change (or the codebase) and the project's own rules, never the reasoning of the session that built it ([VERIFICATION.md](../VERIFICATION.md#5-independent-review)).
+Copy to the project's root as `REVIEW.md`, and into the prompt for every review the project runs: the fresh-context review of each slice, the whole-codebase review, a second model's review, and the security audit's scope. Fill in the angle brackets. The reviewer gets this, the change (or the codebase) and the project's own rules, never the reasoning of the session that built it ([VERIFICATION.md](../VERIFICATION.md#5-independent-review)). At the root, Anthropic's managed Code Review reads it too, from the default branch, so a pull request can't change the brief it is reviewed against; the [CI review](claude-review.yml) reads it from the base branch for the same reason. That holds only while the default branch is protected: the brief decides what passes, and a line that loosens it (a cap on should-fixes, say) counts only when nobody can push it to `main` unreviewed. So it is a one-way path in the [review gate](review-gate/one-way-paths) and in [CODEOWNERS](CODEOWNERS).
 
 ## What you are given
 
+- **What failure means here:** <the worst thing a bug can do in this project, such as "one member sees another member's data" or "money moves without the loan's state changing">. A finding that can lead there is always must fix.
 - **Scope:** <the diff of pull request #n | the whole repository at commit abc123>.
 - **The rules:** `CLAUDE.md`, the `.claude/rules/` files whose paths match what changed, and `docs/design.md` with its acceptance criteria and lifecycles.
-- **Not given:** the plan's reasoning, earlier review results, or anything the builder said about why the code is right. Judge the code.
+- **Not given:** the plan's reasoning, or anything the builder said about why the code is right. Judge the code. A second round gets the first round's findings, so it can check each was fixed, and nothing else from it.
 
 ## What to check, in order
 
@@ -33,5 +34,6 @@ Copy into the prompt for every review the project runs: the fresh-context review
 - Ignore formatting and lint (CI checks those), problems outside the scope, and matters of taste. Don't flag how a standard platform or design-system component behaves, only how this code configures or combines it.
 - For each finding: where, what is wrong, why it matters, and the fix. Mark each **must fix** or **should fix**. Must fix is only what affects correctness, security, data, accessibility or a stated requirement, including a gap any of the five questions found. Everything else is should fix.
 - A check that is a second layer (a denylist, a pattern a name built at run time can pass) can always be got past another way, so chasing each way past it never ends: one project's two review rounds found eight and then five, and only the owner stopped a third. Report ways past such a check as known gaps, each with a case the project can plant, and name the layer that holds (an allowlist of imports, a permission the build doesn't ask for). It is must-fix only when no layer holds.
-- A reviewer asked to find gaps finds some even in sound work, and acting on all of them over-builds. So report few should-fixes, and only ones that are small and plainly better; the builder fixes every must-fix, test-first, and leaves the rest for the pull request or the backlog.
+- A reviewer asked to find gaps finds some even in sound work, and acting on all of them over-builds. So report at most five should-fixes, and only ones that are small and plainly better; the builder fixes every must-fix, test-first, and leaves the rest for the pull request or the backlog. Without a cap, a builder that fixes every finding invites another round of them: Anthropic [reports](https://claude.dev/blog/rethinking-claude-code-best-practices/) one pull request that went through more than fifty review rounds overnight.
+- **A second round reviews only what changed since the first,** and whether each earlier finding was fixed. It doesn't reopen what the first round passed. A slice gets two rounds at most.
 - End with the door, the answers to the five questions, and anything that needs a person's decision. If you found nothing, say what you checked.

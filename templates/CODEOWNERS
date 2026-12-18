@@ -20,3 +20,11 @@ AGENTS.md                @owner
 /.github/workflows/      @owner
 /.github/CODEOWNERS      @owner
 /.devcontainer/          @owner
+
+# What decides when work is done: the check script, the review brief and,
+# once committed, the acceptance tests. An agent that can change them can
+# make them pass.
+/scripts/check.sh        @owner
+/REVIEW.md               @owner
+/package.json            @owner
+# /tests/acceptance/     @owner

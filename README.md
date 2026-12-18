@@ -27,6 +27,7 @@ These are newer than the core. Each is tested as code, but no trial has yet show
 - **The [review gate](templates/review-gate)** and its [outcomes report](templates/review-gate/outcomes.mjs): a required check that holds must-fix findings and one-way doors for a person's approval.
 - **[Agent-ready tickets](templates/tickets)**, with `/playbook:design` and `/playbook:slices` to write them, and the [criteria check](templates/criteria) that each criterion has a passing test.
 - **The [slice runner](templates/runner):** experimental; builds a ticket unattended and opens a pull request.
+- **A [`verify` skill](templates/verify):** the project's own steps for running it from a fresh clone and watching a change work, which Claude Code reminds the agent to follow before it commits ([rule 5](rules/05-done-means-the-effect-was-observed.md)).
 
 ## Rules
 

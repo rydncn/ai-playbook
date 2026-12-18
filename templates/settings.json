@@ -9,7 +9,20 @@
       "Read(./**/.env.staging)",
       "Read(./**/*.pem)",
       "Read(./**/*.key)",
-      "Read(./secrets/**)"
+      "Read(./secrets/**)",
+      "Bash(git * --hard*)",
+      "Bash(git * --discard-changes*)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout * -- *)",
+      "Bash(git * checkout -- *)",
+      "Bash(git checkout .*)",
+      "Bash(git * checkout .*)",
+      "Bash(git checkout -f*)",
+      "Bash(git checkout --force*)",
+      "Bash(git clean *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git restore *)"
     ],
     "ask": [
       "Bash(git push*main*)",
@@ -46,11 +59,8 @@
       "Bash(kubectl apply*)",
       "Bash(kubectl delete*)",
       "Edit(./.claude/settings.json)",
-      "Write(./.claude/settings.json)",
       "Edit(./.claude/playbook.json)",
-      "Write(./.claude/playbook.json)",
-      "Edit(./.claude/hooks/**)",
-      "Write(./.claude/hooks/**)"
+      "Edit(./.claude/hooks/**)"
     ],
     "allow": [
       "Bash(npm run lint*)",

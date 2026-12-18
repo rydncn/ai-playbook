@@ -18,6 +18,8 @@
 # they read
 scripts/review-gate.mjs
 scripts/review-outcomes.mjs
+scripts/check.sh
+REVIEW.md
 scripts/check-*.mjs
 scripts/check-*.js
 scripts/claim.mjs
@@ -55,7 +57,10 @@ uv.lock
 **/migrations/
 
 # This project's own one-way doors: authentication and permissions, what
-# leaves the device, public API and URL shapes, release settings. For example:
+# leaves the device, public API and URL shapes, release settings, and the
+# acceptance tests that decide when a slice is done, once they are committed
+# (an agent that can change them can make them pass). For example:
+# tests/acceptance/
 # src/auth/
 # src/api/public/
 # app.json

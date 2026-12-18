@@ -55,10 +55,12 @@ test("the shipped one-way-paths template catches what it lists, folders included
     ".github/workflows/ci.yml",
     "db/migrations/1.sql",
     "scripts/check-criteria.mjs",
+    "scripts/check.sh",
+    "REVIEW.md",
     "web/package.json",
     "src/a.ts",
   ];
-  assert.deepEqual(oneWayFiles(files, globs), files.slice(0, 4));
+  assert.deepEqual(oneWayFiles(files, globs), files.slice(0, 6));
 });
 
 test("the project file's one-way paths are read as folders, and add to the list", () => {
