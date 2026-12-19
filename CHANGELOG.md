@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards, and skip any step marked **Undone**: a later entry reversed it. An entry that reverses an earlier step marks that step where it is.
 
+## 2026-12-19 · project threads, tested
+
+- **A project thread doesn't load `.claude/settings.json`,** now tested in a thread rather than taken from Anthropic's post ([rule 3](rules/03-production-asks-first.md#where-the-settings-dont-load)). A repository's `Read(./.env)` deny rule didn't stop a read, and settings written during the session didn't take effect either. Subagents in a repository's `.claude/agents/` did load, and so did every repository's root `CLAUDE.md`, all at once ([agent-environment.md](docs/agent-environment.md#project-threads)).
+- **The v1.5.0 deny rules are still untested in a live session:** a thread can't load them and a headless run here isn't signed in. Rule 3 says so.
+
+**Existing projects:** nothing to install. In a Project with several repositories, keep each `CLAUDE.md` about its own repository and put what applies to every thread in the project's instructions.
+
 ## 2026-12-18 · v1.5.0: what Anthropic's rethought best practices add
 
 Anthropic's [Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/) moves the weight from the prompt to the setup. Most of it the playbook already did (prompt audits, auto mode, the sandbox, cloud environments, the stop hook, CI, a review brief); these are the parts it didn't.
