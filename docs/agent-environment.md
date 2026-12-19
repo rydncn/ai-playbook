@@ -97,16 +97,19 @@ A project's build met each of these only when its plan needed it, late. Plan aro
 
 ## Project threads
 
-In a Claude Code Project, a coordinator session starts a thread per task, in the cloud by default, and you talk to the coordinator. According to [Anthropic](https://claude.dev/blog/rethinking-claude-code-best-practices/), threads get less of the repository's setup than a cloud session on one repository does:
+In a Claude Code Project, a coordinator session starts a thread per task, in the cloud by default, and you talk to the coordinator. Threads get less of the repository's setup than a cloud session on one repository does. The settings row comes from [Anthropic](https://claude.dev/blog/rethinking-claude-code-best-practices/) and was tested in a thread ([rule 3](../rules/03-production-asks-first.md#where-the-settings-dont-load)); so was the subagents row:
 
-|                                       | Your machine | Cloud session, one repository | Project thread |
-| ------------------------------------- | ------------ | ----------------------------- | -------------- |
-| Root `CLAUDE.md`                      | Yes          | Yes                           | Yes            |
-| `.claude/settings.json`: rules, hooks | Yes          | Yes                           | No             |
-| Skills in the repository              | Yes          | Yes                           | Usually        |
-| CI on the pull request                | Yes          | Yes                           | Yes            |
+|                                       | Your machine | Cloud session, one repository | Project thread     |
+| ------------------------------------- | ------------ | ----------------------------- | ------------------ |
+| Root `CLAUDE.md`                      | Yes          | Yes                           | Every repository's |
+| `.claude/settings.json`: rules, hooks | Yes          | Yes                           | No                 |
+| Skills in the repository              | Yes          | Yes                           | Usually            |
+| Subagents in `.claude/agents/`        | Yes          | Yes                           | Yes                |
+| CI on the pull request                | Yes          | Yes                           | Yes                |
 
 So in a thread nothing in `.claude/settings.json` asks, denies or sends the agent back: not [rule 3](../rules/03-production-asks-first.md)'s ask rules, not the stop hook. It follows that plugins enabled there don't load either; install the ones threads need in the environment's setup script ([above](#cloud-sessions)). What holds is outside the session: branch protection on `main`, CI required, the one-way paths in the review gate where it runs, and an environment with only the secrets and hosts every thread may use. Choose that environment in the Project's settings with that in mind. Run a thread on your own machine when a task needs the repository's own rules and hooks.
+
+In a Project with several repositories, every repository's root `CLAUDE.md` is loaded into every thread at once, whichever repository the thread works on. One repository's rules then reach work on another, and two can contradict each other. Keep each `CLAUDE.md` about its own repository, and put what applies to every thread in the project's instructions.
 
 The project's instructions reach every thread, so they carry the contract, as instructions:
 
