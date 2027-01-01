@@ -63,6 +63,7 @@ For React, React Native and TypeScript projects. Each catches something agents g
 - [ ] Every language in the project has its own audit, with the same dated-allowlist rule: `govulncheck ./...` for Go (it reports only vulnerable code the program actually calls, so it rarely needs an allowlist), `pip-audit` for Python, `cargo audit` for Rust, `bundle audit` for Ruby. The [audit template](audit) is npm's; the idea carries over
 - [ ] The playbook's own plugins, and any other agent plugins or MCP servers, pinned to a commit and updated on purpose after reading the change (`node scripts/plugin-pins.mjs --updates` in the ai-playbook repository) ([rule 13](../rules/13-content-is-data-not-instructions.md))
 - [ ] Secrets scanning over the full history: the gitleaks command-line tool, installed from its release with a pinned checksum, is free for any repository, unlike its GitHub Action on organisation repositories, and the same command runs locally. To prove it, plant a random token in a format gitleaks recognises (`ghp_` followed by 36 random letters and digits). A token of the right length that is obviously fake, such as all `x`, has too little entropy to match, and gitleaks's default allowlist ignores AWS's documented example key, so either proof passes silently. Plant it on a branch you delete straight afterwards, and keep the scan to the history reachable from the checked-out commit (`--log-opts="HEAD"`, as the CI template does), or the planted token turns every other pull request red. Also turn on GitHub secret scanning and push protection where the plan offers them.
+- [ ] Optional, for an API with an OpenAPI document: generated requests on each ready pull request and a ZAP scan weekly, against a throwaway server only ([template](api-fuzz))
 - [ ] Shared agent permissions committed: deny secret files, ask before production ([template](settings.json))
 - [ ] Agent credentials are least-privilege and non-production; every MCP server is vetted like a plugin ([rule 13](../rules/13-content-is-data-not-instructions.md))
 - [ ] Agent configuration reviewed as code: [CODEOWNERS](CODEOWNERS) on `.claude/`, `.mcp.json`, `CLAUDE.md`, `AGENTS.md`, the workflows and the dev container, and the CI step that flags pull requests touching them ([rule 18](../rules/18-agent-configuration-is-code.md))
@@ -113,6 +114,9 @@ Settings drift without a diff to review, so recheck them on a schedule rather th
 - [ ] End-to-end flows for the main journeys, on every platform shipped, before release (tier 2; Maestro for Expo and React Native)
 - [ ] For a web app, those flows on every ready commit, with Playwright in CI ([the `e2e` job](ci.yml)), and always where agents work unattended: the end-to-end tests are the only check that sees the journeys a slice can break
 - [ ] An environment check before any release or over-the-air update
+- [ ] Where people keep old versions (an installed app, a published client), the last release's own main journeys pass against the new backend before it deploys: today's tests were changed along with the code, so they can't show this ([release plan](RELEASE.md))
+- [ ] A preview build or update, made the way the real one is, opened by a person before the release, and the way back rehearsed on it
+- [ ] After the release, the signals to watch, their limits and who watches, decided beforehand ([release plan](RELEASE.md#watch))
 - [ ] Device checks recorded in `docs/device-checks.md`, dated with the build, for what only a device can show (tier 3)
 
 ## Review
@@ -123,5 +127,6 @@ Settings drift without a diff to review, so recheck them on a schedule rather th
 - [ ] Every review briefed from [`REVIEW.md`](REVIEW.md), with its five questions answered by name for any change to auth, input, output, rate limits or shared results
 - [ ] A fresh-context review of each slice before merge, by a reviewer given the diff and the rules, not the building session's reasoning
 - [ ] A whole-codebase review against the rules at a fixed cadence (every few slices, and before each phase ends), briefed from `CLAUDE.md` and the design rather than a diff ([VERIFICATION.md](../VERIFICATION.md))
+- [ ] Optional: an agent that didn't build the change tries to break it in the running app ([template](breaker/breaker.md)). Its runs differ, so it finds things and never gates
 - [ ] An independent second opinion from a different model family for risky changes
 - [ ] A security audit before releases

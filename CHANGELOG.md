@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards, and skip any step marked **Undone**: a later entry reversed it. An entry that reverses an earlier step marks that step where it is.
 
+## 2027-01-01 · v1.6.0: releases, old versions, and two ways to look for what the tests missed
+
+Prompted by [one developer's account](https://x.com/forti_ez/status/2138561126140957129) of how they ship a side project with agents. Most of it the playbook already did; these are the parts it didn't.
+
+- **Old versions against the new backend.** People keep an installed app for months, and a backend change can break it while every test on today's code passes. The last release's own journeys now run against the new backend before it deploys ([gate checklist](templates/GATES.md#end-to-end-and-release)); the [API rule](templates/rules/api.md#old-clients-keep-working) says what counts as breaking, and the [review brief](templates/REVIEW.md) asks what a version already on someone's phone does with the change.
+- **A [release plan](templates/RELEASE.md).** The playbook stopped at the release. This adds a preview first, a way back that has been rehearsed, and the signals, limits and person watching, decided beforehand. The [React Native rule](templates/rules/react-native.md#updates-reach-old-and-new-builds) has the EAS Update commands, from Expo's documentation and not run here.
+- **A [`breaker` agent](templates/breaker/breaker.md),** optional: it didn't build the change, and tries to break it in the running app. It never gates, because its runs differ. Not yet tried on a project; the [backlog](docs/backlog.md) says what would keep or drop it.
+- **[API fuzzing](templates/api-fuzz),** optional: Schemathesis on each ready pull request and a ZAP scan weekly, against a throwaway server. On a small API with two planted faults, Schemathesis found both and ZAP one. The workflow's commands were run locally, not yet on GitHub.
+
+**Existing projects:** copy the updated `REVIEW.md` over the project's, keeping its first line. If people install your app or client, add "Old clients keep working" to `.claude/rules/api.md` and, for a phone app, the new section of `react-native.md`, and fill in `RELEASE.md` as `docs/release.md` before the next release. The breaker and the fuzz workflow are optional. Then set `"playbook"` to `1.6.0`.
+
 ## 2026-12-18 · v1.5.0: what Anthropic's rethought best practices add
 
 Anthropic's [Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/) moves the weight from the prompt to the setup. Most of it the playbook already did (prompt audits, auto mode, the sandbox, cloud environments, the stop hook, CI, a review brief); these are the parts it didn't.

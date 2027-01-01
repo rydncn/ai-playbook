@@ -18,6 +18,15 @@ paths:
 - Anything combined from many people's input (ratings, votes, counts, a median) counts each account once per item: its latest contribution. Otherwise one account outvotes everyone else within its rate limit.
 - Every list is bounded: a maximum page size, and a maximum page number or keyset pagination, so no request costs a full scan.
 
+## Old clients keep working
+
+For an API whose callers update on their own time, such as an installed app. Leave this out where every caller deploys with the server.
+
+- A change only adds: a new optional field, a new route, a new error `type`. Removing or renaming a field, requiring a new one, or narrowing what is accepted waits until no supported version uses the old form.
+- Rejecting unknown fields applies to requests the server receives. It means a field stays accepted for as long as a supported version sends it, even once it does nothing.
+- A new value in an existing field (a status, a type) is a breaking change unless the released client handles values it doesn't know. Check the released client's code, not today's.
+- The client sends its version, so errors can be read by version and someone can tell when the old form is no longer used.
+
 ## Errors are RFC 9457 problem details
 
 Every error response, including the framework's own 404, 405 and validation failures, is a problem with the same fields. An API client gets `application/problem+json`:
@@ -69,5 +78,6 @@ For a server that renders pages or sets cookies. Leave this section out for an A
 - A test posts a NUL byte and invalid UTF-8 to every form field and every string in a JSON body, and asserts each gets a validation error (422 for an API), not a 500. It reads the fields from the schemas or routes, so a new field is covered without anyone adding it ([rule 12](../../rules/12-rules-broken-twice-become-checks.md)).
 - A page that repeats a form is tested with two items: one form fails validation, and the test asserts only that form is marked invalid and every id on the page is unique.
 - Each domain check that the handler also makes has a test calling the domain directly, seen to fail with the domain check removed.
+- Before a release, the last released client's own journeys run against the new server with its migrations applied ([release plan](../RELEASE.md)). Plant a break first: remove a field the released client reads, and watch it fail.
 - A contract test calls each endpoint's error paths and asserts the response is valid problem details with the documented `type`.
 - A [rule check](../rule-check) fails on `throw new Error(` in domain folders.

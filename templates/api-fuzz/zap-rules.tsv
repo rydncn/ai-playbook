@@ -1,0 +1,4 @@
+# Copy to .github/zap-rules.tsv. ZAP alerts accepted here, one per line:
+# id, IGNORE, and the reason in brackets, separated by tabs. Every other alert
+# fails the scan. For example:
+# 10021	IGNORE	(the gateway adds X-Content-Type-Options)

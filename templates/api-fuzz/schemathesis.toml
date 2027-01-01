@@ -1,0 +1,4 @@
+# Copy to the project's root. A run whose token is refused tests nothing but
+# the 401, and passes: this makes it fail instead (rule 9).
+[warnings]
+fail-on = ["missing_auth"]

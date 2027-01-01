@@ -78,4 +78,5 @@ This is the one ordered list of what the playbook asks for on day one. Each item
 - When a rule in `CLAUDE.md` is broken twice, turn it into a check with [`templates/rule-check`](../templates/rule-check) ([rule 12](../rules/12-rules-broken-twice-become-checks.md)).
 - When the lint configuration gets stricter than the code, add [`templates/lint-ratchet`](../templates/lint-ratchet) rather than turning the new rules off.
 - Work through [`templates/GATES.md`](../templates/GATES.md) when the project adds a database, a UI, or a release pipeline.
+- Before the first release to real users, fill in [`templates/RELEASE.md`](../templates/RELEASE.md) as `docs/release.md`.
 - When the playbook changes, read its [CHANGELOG](../CHANGELOG.md) from the commit recorded in `CLAUDE.md`: each entry says what an existing project should do about it.
