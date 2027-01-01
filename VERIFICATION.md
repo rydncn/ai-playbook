@@ -97,7 +97,11 @@ And these a project adds from the [gate checklist](templates/GATES.md) as it gro
 Before a release:
 
 - a check that the release environment is complete ([rule 4](rules/04-releases-check-their-own-environment.md));
-- a written test plan run on real devices.
+- a written test plan run on real devices;
+- where people keep old versions, the last release's own journeys run against the new backend;
+- a preview that a person has opened, and the way back rehearsed on it.
+
+A release is a change like any other: done when its effect has been observed ([rule 5](rules/05-done-means-the-effect-was-observed.md)), which here means in production. The [release plan](templates/RELEASE.md) sets the signals, their limits and who watches before the release goes out, and says to roll back first and find out why afterwards. A fault that reached people becomes a failing test, then a fix, then a lesson ([§7](#7-capture)).
 
 CI only protects anything while it runs, so it is a required status check, or, on a plan without branch protection, an ADR says who merges and on what evidence ([rule 9](rules/09-checks-must-prove-they-ran.md)). The [gate checklist](templates/GATES.md) covers what to consider for a new project.
 
@@ -137,6 +141,7 @@ Alongside them:
 
 - An automatic Claude review of every ready commit reads the project's own `CLAUDE.md` and rules files, with the same brief ([workflow template](templates/claude-review.yml)). Its verdict feeds the [review gate](templates/review-gate), a required check: a two-way change with nothing to fix merges on the automated layers alone, while a must-fix finding or a one-way door (by the reviewer's reading or by the changed paths) waits for a person to approve that commit. That makes the one human gate a check rather than a habit, and it's the gate an unattended run stops at.
 - Claude Code's bundled `/code-review` skill, for a quick correctness pass on the current diff in a fresh subagent. Use it freely while building; it doesn't ask the five questions, so the reviews the playbook counts on still get the brief.
+- Optionally, a [breaker](templates/breaker/breaker.md): an agent that didn't build the change, trying to break it in the running app. The `verify` skill has the builder show the change working; this has someone else look for where it doesn't. Its runs differ each time, so it is never a gate: what it finds becomes a failing test, and that is the gate. No trial has shown yet that it pays.
 - A security audit before releases and after significant changes to authentication, deletion or anything leaving the device.
 
 ## 6. Guardrails on the agent

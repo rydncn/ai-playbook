@@ -1,0 +1,122 @@
+name: API fuzz
+
+# Optional. Sends an API inputs nobody thought of: Schemathesis generates
+# requests from the OpenAPI document and checks the answers, and ZAP attacks
+# the same routes. Copy to .github/workflows/api-fuzz.yml, with
+# schemathesis.toml at the root and zap-rules.tsv in .github/. The README
+# beside this file says what each finds, and what neither does.
+#
+# Expects an .nvmrc, a committed package-lock.json and package.json scripts
+# migrate, start and fuzz:token (creates a test account and prints its token,
+# nothing else). On another stack, change the install, migrate and start steps.
+#
+# Both tools write and delete data. They run only against the server this
+# workflow starts, on a database that goes with the job: never point either
+# at a shared or production address (rule 3).
+#
+# Don't make it a required check until it has run quietly for a few weeks.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: api-fuzz-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  fuzz:
+    name: API fuzz
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fuzz
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:fuzz@127.0.0.1:5432/postgres
+      PORT: "3000"
+      SCHEMA_URL: http://127.0.0.1:3000/openapi.json
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.7"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start the API
+        run: |
+          mkdir -p reports
+          npm run migrate
+          npm start > reports/server.log 2>&1 &
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null "$SCHEMA_URL"
+
+      # Give it time, not a count: on an API with a planted NUL-byte 500,
+      # --max-examples 1000 stopped after 62 requests and passed, while 20
+      # seconds of --max-time sent 8,831 and found it. A pull request gets a
+      # minute and a fixed seed; the weekly run gets ten and a new seed.
+      - name: Schemathesis
+        env:
+          WEEKLY: ${{ github.event_name != 'pull_request' }}
+        run: |
+          token="$(npm run --silent fuzz:token)"
+          echo "::add-mask::$token"
+          budget=(--max-time 60 --seed 1)
+          if [ "$WEEKLY" = true ]; then budget=(--max-time 600); fi
+          uvx schemathesis@4.36.5 run "$SCHEMA_URL" \
+            --header "Authorization: Bearer $token" \
+            --checks not_a_server_error,response_schema_conformance,content_type_conformance,ignored_auth \
+            --report junit --report-dir reports \
+            "${budget[@]}"
+
+      # An active scan: it sends attacks. Pinned by digest; move it forward on
+      # purpose. It exits 2 on a warning, so any alert not accepted in
+      # zap-rules.tsv fails the job.
+      - name: ZAP
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        run: |
+          token="$(npm run --silent fuzz:token)"
+          echo "::add-mask::$token"
+          cp .github/zap-rules.tsv reports/
+          chmod -R a+rwX reports
+          ZAP_AUTH_HEADER_VALUE="Bearer $token" docker run --rm --network host \
+            -v "$PWD/reports:/zap/wrk:rw" -e ZAP_AUTH_HEADER_VALUE \
+            zaproxy/zap-stable@sha256:fe2488fefce791fb4cb8588a19b0a3b055f50c66fb6fb729e0f91e3a2c9d88d8 \
+            zap-api-scan.py -t "$SCHEMA_URL" -f openapi -c zap-rules.tsv -r zap.html
+
+      - name: Keep the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-fuzz-report
+          path: reports
+          if-no-files-found: error

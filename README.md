@@ -22,12 +22,15 @@ Start with these. In the playbook's [ablation trial](docs/trials/ablation.md#res
 
 ## Optional, not yet measured
 
-These are newer than the core. Each is tested as code, but no trial has yet shown it pays for itself: in the [ablation trial](docs/trials/ablation.md#what-went-wrong-in-the-run) the review gate never ran and the slice runner was never set up. Take one if you want what it does, and expect it may change.
+These are newer than the core. Their scripts are tested as code, but no trial has yet shown it pays for itself: in the [ablation trial](docs/trials/ablation.md#what-went-wrong-in-the-run) the review gate never ran and the slice runner was never set up. Take one if you want what it does, and expect it may change.
 
 - **The [review gate](templates/review-gate)** and its [outcomes report](templates/review-gate/outcomes.mjs): a required check that holds must-fix findings and one-way doors for a person's approval.
 - **[Agent-ready tickets](templates/tickets)**, with `/playbook:design` and `/playbook:slices` to write them, and the [criteria check](templates/criteria) that each criterion has a passing test.
 - **The [slice runner](templates/runner):** experimental; builds a ticket unattended and opens a pull request.
 - **A [`verify` skill](templates/verify):** the project's own steps for running it from a fresh clone and watching a change work, which Claude Code reminds the agent to follow before it commits ([rule 5](rules/05-done-means-the-effect-was-observed.md)).
+- **A [`breaker` agent](templates/breaker/breaker.md):** didn't build the change, and tries to break it in the running app.
+- **[API fuzzing](templates/api-fuzz):** requests generated from the OpenAPI document, and a ZAP scan, against a throwaway server.
+- **A [release plan](templates/RELEASE.md):** old app versions against the new backend, a preview first, and what to watch afterwards.
 
 ## Rules
 

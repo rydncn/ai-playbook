@@ -34,6 +34,12 @@ How the playbook's testing rules apply to a phone app, which has no server and n
 - If the agent can't build the app (a cloud session has no Xcode or Android SDK), the plan says who builds it and when, from the first slice, rather than leaving it to the end.
 - Limit a native Android build's memory from the start. In one project it ran out of memory on a 16 GB laptop, on GitHub's standard runner and on EAS, each found separately, days apart. Build one architecture with one Gradle worker: `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --max-workers=1`, or `reactNativeArchitectures=arm64-v8a` and `org.gradle.workers.max=1` in `gradle.properties` through a config plugin. Widen it only on a bigger machine.
 
+## Updates reach old and new builds
+
+- A build in someone's hands talks to today's backend for months. Before a backend deploy, run the last release's own Maestro flows, from its tag and on its build, against the new backend ([release plan](../RELEASE.md)).
+- Before production, publish an over-the-air update to a preview channel and open it on a phone.
+- With EAS Update, release to a few people with `eas update --rollout-percentage=10`, widen it with `eas update:edit`, and take it back with `eas update:revert-update-rollout`, or `eas update:rollback` once it has reached everyone ([rollouts](https://docs.expo.dev/eas-update/rollouts/), [rollbacks](https://docs.expo.dev/eas-update/rollbacks/)). Rehearse it on the preview channel. These commands come from Expo's documentation and haven't been run here.
+
 ## The accessibility gate walks the rendered tree
 
 There is no axe for React Native, and `eslint-plugin-react-native-a11y` doesn't support ESLint 9. Instead, two tests in CI:

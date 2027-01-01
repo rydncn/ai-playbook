@@ -112,7 +112,7 @@ jobs:
       - name: Workflow security lint
         env:
           GH_TOKEN: ${{ github.token }}
-        run: zizmor --format=github .github/workflows templates/ci.yml templates/claude-review.yml templates/runner/runner.yml templates/stacks/go/ci.yml templates/stacks/python/ci.yml templates/public-repo/public-repo.yml
+        run: zizmor --format=github .github/workflows templates/ci.yml templates/claude-review.yml templates/runner/runner.yml templates/stacks/go/ci.yml templates/stacks/python/ci.yml templates/public-repo/public-repo.yml templates/api-fuzz/api-fuzz.yml
 
       - name: The Python pack's scripts compile
         run: python3 -m py_compile templates/stacks/python/*.py
