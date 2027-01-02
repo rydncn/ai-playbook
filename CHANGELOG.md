@@ -2,6 +2,18 @@
 
 Newest first. Each entry says what a project set up against an earlier version should do about it. From v1.0.0, releases are git tags and a project records its release as `"playbook"` in `.claude/playbook.json`; before that, it recorded a commit in its `CLAUDE.md`. To catch up, read from that release or commit upwards, and skip any step marked **Undone**: a later entry reversed it. An entry that reverses an earlier step marks that step where it is.
 
+## 2027-01-02 · v1.7.0: faster CI, listed decisions, and a ratchet that can't be swapped
+
+From [Gary Basin's CI guide](https://gist.github.com/gbasin/14e1ca2d909ba4bfd388e09a7a9b11fe) and [Matt Pocock's notes](https://x.com/mattpocockuk/status/2138921198729719829) on what he tried.
+
+- **[Keeping CI fast](docs/ci-speed.md).** Measure, read the slowest step's log, then fix waiting before repeated work before splitting jobs. On the first app it was tried on, a five-and-a-half-minute test step held 46 seconds of tests and a Jest that wouldn't exit.
+- **[Removing a test](rules/15-tests-must-be-seen-to-fail.md#removing-a-test)** takes the planted breaks that show what else catches what it caught. The [review brief](templates/REVIEW.md) asks for them.
+- **The [lint ratchet](templates/lint-ratchet) counts by file.** It compared totals per rule, so fixing a finding in one file paid for a new one in another. A swap inside one file still passes. An older baseline keeps working by totals, with a warning, until it is recorded again. Tested.
+- **Pull requests list the agent's decisions** ([template](templates/pull_request_template.md), [VERIFICATION.md](VERIFICATION.md#5-independent-review)): each choice nobody specified, what it was instead of, and how to undo it. The review brief checks for missing ones.
+- **[Property tests](templates/property-tests) for a lifecycle,** optional: random sequences of moves against the design's table ([rule 19](rules/19-lifecycles-are-explicit.md)). The example was run and seen to fail; no project has used it yet.
+
+**Existing projects:** copy the updated `REVIEW.md` over the project's, keeping its first line. Add the Decisions section to the pull request template and the new Workflow line to `CLAUDE.md`. If you use the lint ratchet, copy `check-lint-ratchet.js`, run it once without `--update` to see that nothing rose, then run it with `--update` and commit the baseline. Search the last CI log for "did not exit". Then set `"playbook"` to `1.7.0`.
+
 ## 2027-01-01 · v1.6.0: releases, old versions, and two ways to look for what the tests missed
 
 Prompted by [one developer's account](https://x.com/forti_ez/status/2138561126140957129) of how they ship a side project with agents. Most of it the playbook already did; these are the parts it didn't.

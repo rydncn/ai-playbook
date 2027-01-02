@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 /**
- * ESLint ratchet. Counts ESLint findings (errors and warnings) per rule for
- * each target folder and fails if any count goes up compared with the
- * committed baseline in eslint-baseline.json.
+ * ESLint ratchet. Counts ESLint findings (errors and warnings) per rule and
+ * file for each target folder and fails if any count goes up compared with
+ * the committed baseline in eslint-baseline.json. By file, not in total: a
+ * total lets a fix in one file pay for a new finding in another. A swap
+ * inside one file still passes, and a renamed file's findings count as new
+ * until the baseline is updated.
  *
  * Existing findings don't block anything, so stricter rules can be switched
  * on before the backlog is cleared, but nothing gets worse. When counts go
@@ -20,28 +23,57 @@ const { execFileSync } = require("child_process");
 
 const BASELINE_FILE = "eslint-baseline.json";
 
-/** { ruleId: count } from ESLint's JSON formatter output. */
-function countByRule(results) {
-  const counts = {};
-  for (const file of results) {
-    for (const message of file.messages) {
+/** { ruleId: { file: count } } from ESLint's JSON formatter output. */
+function countByRule(results, cwd) {
+  const counts = new Map();
+  for (const { filePath, messages } of results) {
+    const file = path
+      .relative(cwd, path.resolve(cwd, filePath))
+      .split(path.sep)
+      .join("/");
+    for (const message of messages) {
       const rule = message.ruleId ?? "parse-error";
-      counts[rule] = (counts[rule] ?? 0) + 1;
+      if (!counts.has(rule)) counts.set(rule, new Map());
+      const files = counts.get(rule);
+      files.set(file, (files.get(file) ?? 0) + 1);
     }
   }
-  return Object.fromEntries(Object.entries(counts).sort());
+  const sorted = (map) => [...map].sort(([a], [b]) => (a < b ? -1 : 1));
+  return Object.fromEntries(
+    sorted(counts).map(([rule, files]) => [
+      rule,
+      Object.fromEntries(sorted(files)),
+    ]),
+  );
 }
 
-/** Rules whose count rose or fell between baseline and current. */
+const own = (object, key) =>
+  Object.hasOwn(object ?? {}, key) ? object[key] : undefined;
+const total = (files) => Object.values(files ?? {}).reduce((a, b) => a + b, 0);
+const keys = (a, b) =>
+  [...new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])].sort();
+
+/**
+ * Each file whose count for a rule rose or fell between baseline and current.
+ * A rule recorded as a bare number, as baselines were before v1.7.0, is
+ * compared by its total, with no file.
+ */
 function compare(baseline, current) {
   const increases = [];
   const decreases = [];
-  const rules = new Set([...Object.keys(baseline), ...Object.keys(current)]);
-  for (const rule of [...rules].sort()) {
-    const before = baseline[rule] ?? 0;
-    const now = current[rule] ?? 0;
-    if (now > before) increases.push({ rule, before, now });
-    if (now < before) decreases.push({ rule, before, now });
+  const note = (rule, file, before, now) => {
+    if (now > before) increases.push({ rule, file, before, now });
+    if (now < before) decreases.push({ rule, file, before, now });
+  };
+  for (const rule of keys(baseline, current)) {
+    const before = own(baseline, rule);
+    const now = own(current, rule);
+    if (typeof before === "number") {
+      note(rule, null, before, total(now));
+      continue;
+    }
+    for (const file of keys(before, now))
+      note(rule, file, own(before, file) ?? 0, own(now, file) ?? 0);
   }
   return { increases, decreases };
 }
@@ -61,18 +93,27 @@ function evaluate(baselineFile, currentByTarget) {
       continue;
     }
     const { increases, decreases } = compare(baseline, current);
+    const at = (change) => (change.file ? `${change.file}: ` : "");
     for (const i of increases) {
       ok = false;
-      lines.push(`✗ ${target}: ${i.rule} rose from ${i.before} to ${i.now}`);
+      lines.push(
+        `✗ ${target}: ${at(i)}${i.rule} rose from ${i.before} to ${i.now}`,
+      );
     }
     for (const d of decreases) {
       lines.push(
-        `↓ ${target}: ${d.rule} fell from ${d.before} to ${d.now}; lock it in by running again with --update`,
+        `↓ ${target}: ${at(d)}${d.rule} fell from ${d.before} to ${d.now}; lock it in by running again with --update`,
       );
     }
+    if (Object.values(baseline).some((b) => typeof b === "number"))
+      lines.push(
+        `! ${target}: the baseline records totals only, so a finding fixed in one file can hide a new one in another. Record it by file with --update`,
+      );
     if (increases.length === 0) {
-      const total = Object.values(current).reduce((a, b) => a + b, 0);
-      lines.push(`✓ ${target}: no rule got worse (${total} findings in total)`);
+      const findings = Object.values(current).reduce((n, f) => n + total(f), 0);
+      lines.push(
+        `✓ ${target}: nothing got worse (${findings} findings in total)`,
+      );
     }
   }
   return { ok, lines };
@@ -111,7 +152,10 @@ function main() {
     ? JSON.parse(fs.readFileSync(baselinePath, "utf8"))
     : {};
   const current = Object.fromEntries(
-    targets.map((t) => [t, countByRule(runEslint(root, t))]),
+    targets.map((t) => [
+      t,
+      countByRule(runEslint(root, t), path.join(root, t)),
+    ]),
   );
 
   if (update) {

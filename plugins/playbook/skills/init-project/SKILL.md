@@ -102,7 +102,7 @@ Set up the gates and review layers described in the ai-playbook repo's `VERIFICA
 - **Review brief.** Propose `templates/REVIEW.md` as `REVIEW.md` at the root, with its first line filled in (what failure means for this project), and point the fresh-context and whole-codebase reviews in `CLAUDE.md` at it.
 - **Releases.** If people install the project or its clients, ask how a release is checked against the versions they already have, and who watches afterwards. If there is no answer, propose `templates/RELEASE.md` as `docs/release.md`. Mention `templates/api-fuzz/` for an API with an OpenAPI document and `templates/breaker/` as optional; don't add either unasked.
 - **Existing review bots.** Check their instructions match how the project actually works (for example, not checking RLS when RLS isn't the security boundary). If the user has stopped using one, remove its config.
-- **PR template.** Add a review section if there isn't one: the automatic Claude review, a local Codex review, and adversarial review plus security audit for auth, data, permission or migration changes.
+- **PR template.** If there isn't one, propose `templates/pull_request_template.md`. If there is, add its Decisions section. Add a review section if there isn't one: the automatic Claude review, a local Codex review, and adversarial review plus security audit for auth, data, permission or migration changes.
 
 ## 6. Lessons in the repo, not only in memory
 

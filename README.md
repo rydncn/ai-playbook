@@ -30,6 +30,7 @@ These are newer than the core. Their scripts are tested as code, but no trial ha
 - **A [`verify` skill](templates/verify):** the project's own steps for running it from a fresh clone and watching a change work, which Claude Code reminds the agent to follow before it commits ([rule 5](rules/05-done-means-the-effect-was-observed.md)).
 - **A [`breaker` agent](templates/breaker/breaker.md):** didn't build the change, and tries to break it in the running app.
 - **[API fuzzing](templates/api-fuzz):** requests generated from the OpenAPI document, and a ZAP scan, against a throwaway server.
+- **[Property tests](templates/property-tests) for a lifecycle:** random sequences of moves, checked against the design's table.
 - **A [release plan](templates/RELEASE.md):** old app versions against the new backend, a preview first, and what to watch afterwards.
 
 ## Rules
