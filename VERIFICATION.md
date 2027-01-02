@@ -120,6 +120,8 @@ The session that built something is the worst-placed to review it: whatever it g
 - **One-way doors**, hard or impossible to undo once merged or released: migrations and anything that deletes data, authentication and permissions, what leaves the device or the shape of a public API or URL, agent configuration ([rule 18](rules/18-agent-configuration-is-code.md)), new dependencies, and release or infrastructure settings. A human reads the diff for these files, not only the summary, and the different-model review runs on them.
 - **Two-way doors**, undone by a revert: screens, copy, internal changes behind tests. The automated layers carry these; a human reads the summary and spot-checks.
 
+**The choices are listed, so a person can read those instead of the diff.** A builder settles things nobody specified: a default, a limit, an error's wording, what happens to old records. In a diff they look like any other line. So the pull request has a Decisions section ([template](templates/pull_request_template.md)): what was decided, what it was instead of, and how to undo it. It is the first thing to read on a two-way door. One with a real alternative that someone will ask about again also gets an ADR. The idea is from Matt Pocock's [decision review trial](https://github.com/mattpocock/skills/pull/1622), which goes further and replaces blocking code review with it; here it adds to the review and replaces nothing.
+
 Human attention goes where a mistake can't be taken back, instead of being spread thin over every line. A pull request with any one-way file is a one-way door.
 
 **The expensive layers follow the door too.** Reviews, the audit and mutation testing are most of the playbook's cost, so each runs where its findings can't be had more cheaply:

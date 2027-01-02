@@ -69,7 +69,7 @@ This is the one ordered list of what the playbook asks for on day one. Each item
   - federated usage needs purchased API credit; promotional credit doesn't cover it;
   - the review skips, and shows green, on the pull request that adds or changes the workflow file. Its first real run is on the next pull request, so check that one.
 - [ ] A GitHub account for agents, separate from yours, so the review gate's approval means a person read the commit. Add it to the repository with write access, and leave it out of `HUMAN_APPROVERS`. Give it a token without the Workflows permission (a classic token with `repo` and not `workflow`, since a fine-grained token can't reach another person's repositories), so GitHub refuses any push from it that adds or changes a workflow. Sign `gh` in with that token on your machine, and connect that account, not yours, where your cloud sessions take their GitHub access. Until then, the gate's approval is a convention, not a control ([review gate limits](../templates/review-gate/README.md#limits)).
-- [ ] A pull request template with a short checklist: how the change was verified, and whether it touches auth, data or migrations.
+- [ ] [`templates/pull_request_template.md`](../templates/pull_request_template.md) as `.github/pull_request_template.md`: what changes, the decisions the agent made, the door, and what was checked.
 - [ ] Agents open pull requests as drafts while they work.
 - [ ] Before merge, the CI review and its gate on each slice, the deeper layers on one-way doors only, and every few slices a review of the whole codebase against the rules ([VERIFICATION.md](../VERIFICATION.md#5-independent-review)).
 
@@ -78,5 +78,6 @@ This is the one ordered list of what the playbook asks for on day one. Each item
 - When a rule in `CLAUDE.md` is broken twice, turn it into a check with [`templates/rule-check`](../templates/rule-check) ([rule 12](../rules/12-rules-broken-twice-become-checks.md)).
 - When the lint configuration gets stricter than the code, add [`templates/lint-ratchet`](../templates/lint-ratchet) rather than turning the new rules off.
 - Work through [`templates/GATES.md`](../templates/GATES.md) when the project adds a database, a UI, or a release pipeline.
+- When people or agents wait on CI, [make it faster](ci-speed.md) without it catching less.
 - Before the first release to real users, fill in [`templates/RELEASE.md`](../templates/RELEASE.md) as `docs/release.md`.
 - When the playbook changes, read its [CHANGELOG](../CHANGELOG.md) from the commit recorded in `CLAUDE.md`: each entry says what an existing project should do about it.

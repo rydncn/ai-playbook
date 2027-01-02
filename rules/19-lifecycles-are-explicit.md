@@ -16,5 +16,6 @@ When a lifecycle lives in several booleans and timestamps, every reader has to r
 
 - Each design names its lifecycles, with their states and moves, before the acceptance criteria ([design template](../templates/DESIGN.md)). Each refused move becomes a criterion.
 - A transition-table test per lifecycle: for every state and every action, the resulting state, or the refusal. Generated from the table, so a new state or action without a decided outcome fails the test.
+- Optional, where the lifecycle carries money, stock, permissions or a count: a [property test](../templates/property-tests) that runs random sequences of moves and checks after each that the state matches the table and the totals still add up. The table test takes each move once, so it can't see a fault that needs several.
 - Once a derived condition has its definition, a rule check fails on code or SQL that reads the underlying fields directly outside it.
 - Review treats a new boolean or timestamp that changes what a record means as a new state: which lifecycle does it belong to, and is the table updated?
